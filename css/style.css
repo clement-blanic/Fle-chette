@@ -1,0 +1,328 @@
+:root {
+    --neon-amber: #f59e0b;
+    --neon-green: #10b981;
+    --neon-red: #ef4444;
+    --neon-blue: #38bdf8;
+    --bg-dark: #080c16;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    background-color: var(--bg-dark);
+    background-image:
+        radial-gradient(ellipse 75% 55% at 58% 38%, rgba(245, 158, 11, 0.065) 0%, transparent 62%),
+        radial-gradient(ellipse 60% 50% at 14% 88%, rgba(16, 185, 129, 0.045) 0%, transparent 50%),
+        linear-gradient(180deg, #0b101d 0%, #060911 100%);
+    color: #f1f5f9;
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Typographie sportive condensée et chiffres tabulaires (remplace le look sci-fi Orbitron) */
+.font-arcade,
+.font-display {
+    font-family: 'Barlow Condensed', 'Plus Jakarta Sans', sans-serif;
+    letter-spacing: 0.025em;
+    font-variant-numeric: tabular-nums;
+}
+
+.font-career-ui {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Panneaux sobres & rapides (blur léger pour préserver les FPS) */
+.glass-panel {
+    background: linear-gradient(180deg, rgba(17, 24, 41, 0.92) 0%, rgba(12, 17, 30, 0.95) 100%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(148, 163, 184, 0.13);
+    box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Cartes Scorebug style vrai jeu de sport */
+.scorebug-card {
+    background: linear-gradient(180deg, rgba(19, 27, 46, 0.95) 0%, rgba(12, 18, 32, 0.98) 100%);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-left: 4px solid rgba(100, 116, 139, 0.35);
+    box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: border-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.scorebug-active-p1,
+.neon-border-amber {
+    border-color: rgba(245, 158, 11, 0.45);
+    border-left: 4px solid #f59e0b;
+    box-shadow: 0 12px 28px -10px rgba(245, 158, 11, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.scorebug-active-p2,
+.neon-border-cyan {
+    border-color: rgba(56, 189, 248, 0.45);
+    border-left: 4px solid #38bdf8;
+    box-shadow: 0 12px 28px -10px rgba(56, 189, 248, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.dart-socket {
+    background: rgba(8, 12, 22, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+canvas {
+    touch-action: none;
+    cursor: crosshair;
+}
+
+/* Scrollbar discrète */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: #080c16;
+}
+::-webkit-scrollbar-thumb {
+    background: #293548;
+    border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #3b4c66;
+}
+
+/* Surfaces & Boutons tactiles (aspect jeu vidéo naturel) */
+.career-backdrop {
+    background-color: #080c16;
+    background-image:
+        radial-gradient(ellipse 70% 50% at 18% 0%, rgba(245, 158, 11, 0.075) 0%, transparent 60%),
+        radial-gradient(ellipse 65% 45% at 88% 100%, rgba(16, 185, 129, 0.055) 0%, transparent 60%),
+        linear-gradient(180deg, #0b101d 0%, #070a13 100%);
+}
+
+.career-sidebar {
+    background: linear-gradient(180deg, #101728 0%, #0a0f1c 100%);
+    border-color: rgba(148, 163, 184, 0.12);
+    box-shadow: 6px 0 28px -12px rgba(0, 0, 0, 0.75);
+}
+
+.career-surface {
+    background: linear-gradient(180deg, rgba(20, 29, 49, 0.95) 0%, rgba(14, 20, 35, 0.98) 100%);
+    border: 1px solid rgba(148, 163, 184, 0.13);
+    box-shadow:
+        0 12px 30px -16px rgba(0, 0, 0, 0.8),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.career-card {
+    background: linear-gradient(180deg, rgba(25, 35, 58, 0.82) 0%, rgba(16, 24, 41, 0.92) 100%);
+    border: 1px solid rgba(148, 163, 184, 0.13);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.career-card-hover {
+    transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.career-card-hover:hover {
+    transform: translateY(-1.5px);
+    border-color: rgba(245, 158, 11, 0.42);
+    box-shadow:
+        0 10px 24px -12px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.career-versus-stage {
+    background:
+        radial-gradient(ellipse 55% 75% at 18% 50%, rgba(245, 158, 11, 0.12) 0%, transparent 65%),
+        radial-gradient(ellipse 55% 75% at 82% 50%, rgba(56, 189, 248, 0.12) 0%, transparent 65%),
+        linear-gradient(180deg, #0d1424 0%, #090e1a 100%);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Boutons tactiles avec léger relief physique au clic */
+.career-btn-primary,
+.game-btn-gold {
+    background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+    color: #090d16;
+    border-top: 1px solid rgba(255, 255, 255, 0.45);
+    box-shadow:
+        0 3px 0 #b45309,
+        0 8px 18px -6px rgba(245, 158, 11, 0.42);
+    transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+}
+
+.career-btn-primary:hover,
+.game-btn-gold:hover {
+    filter: brightness(1.05);
+}
+
+.career-btn-primary:active,
+.game-btn-gold:active {
+    transform: translateY(2px);
+    box-shadow:
+        0 1px 0 #b45309,
+        0 4px 10px -4px rgba(245, 158, 11, 0.35);
+}
+
+.game-btn-emerald {
+    background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+    color: #06130e;
+    border-top: 1px solid rgba(255, 255, 255, 0.4);
+    box-shadow:
+        0 3px 0 #047857,
+        0 8px 18px -6px rgba(16, 185, 129, 0.35);
+    transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+}
+
+.game-btn-emerald:hover {
+    filter: brightness(1.05);
+}
+
+.game-btn-emerald:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #047857;
+}
+
+.game-btn-secondary {
+    background: linear-gradient(180deg, #1e293b 0%, #151e2e 100%);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    box-shadow: 0 2px 0 #090d16;
+    transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.game-btn-secondary:hover {
+    border-color: rgba(148, 163, 184, 0.38);
+    color: #ffffff;
+}
+
+.game-btn-secondary:active {
+    transform: translateY(1.5px);
+    box-shadow: 0 0 0 #090d16;
+}
+
+.career-nav-active {
+    background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+    color: #090d16;
+    box-shadow:
+        0 2px 0 #b45309,
+        0 6px 16px -6px rgba(245, 158, 11, 0.4);
+}
+
+.career-modal-card {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, #141e33 0%, #0b1120 100%);
+    box-shadow:
+        0 28px 64px -16px rgba(2, 6, 23, 0.92),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.career-modal-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 12%;
+    right: 12%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.75), transparent);
+    pointer-events: none;
+}
+
+.pro-card-bronze,
+.pro-card-silver,
+.pro-card-gold,
+.pro-card-legend {
+    position: relative;
+    overflow: hidden;
+}
+
+.pro-card-bronze::after,
+.pro-card-silver::after,
+.pro-card-gold::after,
+.pro-card-legend::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(125deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.02) 32%, transparent 55%);
+    pointer-events: none;
+}
+
+.pro-card-bronze {
+    background:
+        radial-gradient(circle at 88% 12%, rgba(217, 119, 6, 0.22) 0%, transparent 55%),
+        linear-gradient(145deg, #2d1e14 0%, #171824 58%, #101521 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.pro-card-silver {
+    background:
+        radial-gradient(circle at 88% 12%, rgba(203, 213, 225, 0.18) 0%, transparent 55%),
+        linear-gradient(145deg, #243044 0%, #151e2e 58%, #0f1522 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.pro-card-gold {
+    background:
+        radial-gradient(circle at 88% 12%, rgba(251, 191, 36, 0.25) 0%, transparent 55%),
+        linear-gradient(145deg, #3f2b10 0%, #201a16 52%, #111725 100%);
+    box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.28);
+}
+
+.pro-card-legend {
+    background:
+        radial-gradient(circle at 88% 12%, rgba(250, 204, 21, 0.28) 0%, transparent 52%),
+        radial-gradient(circle at 12% 88%, rgba(16, 185, 129, 0.16) 0%, transparent 52%),
+        linear-gradient(145deg, #2c2210 0%, #162426 50%, #101624 100%);
+    box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.34);
+}
+
+@keyframes careerFadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.career-fade-in {
+    animation: careerFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes checkoutGlow {
+    0%, 100% { box-shadow: 0 0 10px rgba(16, 185, 129, 0.22); }
+    50% { box-shadow: 0 0 18px rgba(16, 185, 129, 0.48); }
+}
+
+.checkout-glow {
+    animation: checkoutGlow 2s ease-in-out infinite;
+}
+
+@keyframes toastSlideIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.career-toast {
+    animation: toastSlideIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.career-kpi-pill {
+    transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.career-kpi-pill:hover {
+    transform: translateY(-1.5px);
+    border-color: rgba(245, 158, 11, 0.42);
+}
+
+.arena-header-group {
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    transition: border-color 0.15s ease;
+}
+
+.arena-header-group:hover {
+    border-color: rgba(245, 158, 11, 0.32);
+}

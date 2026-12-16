@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Darts Pro — Club & Tour</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- BARRE SUPÉRIEURE STYLE JEU DE SPORT -->
+    <header class="glass-panel border-b border-slate-800/80 px-4 py-2 sticky top-0 z-30">
+        <div class="max-w-[1380px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+
+            <!-- Logo du Jeu -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-b from-amber-400 to-amber-600 flex items-center justify-center shadow-sm border-t border-amber-200/60">
+                    <i class="fa-solid fa-bullseye text-slate-950 text-base"></i>
+                </div>
+                <div class="leading-none">
+                    <h1 class="font-display font-extrabold text-lg md:text-xl tracking-wide text-white">
+                        DARTS <span class="text-amber-400">PRO</span>
+                    </h1>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 hidden sm:inline-block">Club &amp; Tour</span>
+                </div>
+            </div>
+
+            <!-- Contrôles regroupés clairement -->
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+
+                <!-- Règles Partie Libre -->
+                <div id="freeplay-rules-controls" class="arena-header-group flex items-center gap-1.5 bg-slate-950/75 p-1 rounded-xl">
+                    <div class="flex bg-slate-900 p-0.5 rounded-lg">
+                        <button id="btn-301" onclick="changeRuleScore(301)" class="px-2.5 py-1 rounded-md font-display font-bold text-sm transition-all text-slate-400 hover:text-white">301</button>
+                        <button id="btn-501" onclick="changeRuleScore(501)" class="px-2.5 py-1 rounded-md font-display font-bold text-sm transition-all bg-amber-500 text-slate-950 shadow">501</button>
+                    </div>
+
+                    <button id="btn-double-out" onclick="toggleDoubleOut()" class="px-2.5 py-1 rounded-lg border border-amber-500/45 bg-amber-500/10 text-amber-300 font-semibold transition-all flex items-center gap-1.5 hover:bg-amber-500/20" title="Finir obligatoirement sur un Double ou le Bullseye (50)">
+                        <span class="hidden md:inline text-slate-300">Double Out</span>
+                        <strong id="double-out-status" class="font-display text-sm tracking-wide">OUI</strong>
+                    </button>
+
+                    <select id="select-mode" onchange="changeGameMode(this.value)" class="bg-slate-900 border border-slate-800 text-slate-200 rounded-lg px-2.5 py-1 font-semibold focus:outline-none focus:border-amber-500 cursor-pointer">
+                        <option value="ai-1">IA Débutant</option>
+                        <option value="ai-2" selected>IA Club</option>
+                        <option value="ai-3">IA Pro</option>
+                        <option value="pvp">2 Joueurs</option>
+                        <option value="solo">Entraînement</option>
+                    </select>
+                </div>
+
+                <!-- Indicateur Match Officiel Carrière -->
+                <div id="career-match-lock-badge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold text-xs">
+                    <i class="fa-solid fa-trophy text-[11px]"></i>
+                    <span>Match Officiel</span>
+                </div>
+
+                <!-- Bouton Principal Mode Carrière -->
+                <button onclick="openCareerHub()" class="game-btn-gold relative px-3.5 py-1.5 rounded-xl font-bold flex items-center gap-2 text-xs" title="Ouvrir le Mode Carrière">
+                    <i class="fa-solid fa-trophy text-slate-950"></i>
+                    <span id="header-career-label" class="font-extrabold">Carrière</span>
+                    <span id="header-career-lvl" class="font-display text-xs px-1.5 py-0.5 rounded bg-slate-950/20 text-slate-950 font-extrabold">Jouer</span>
+                    <span id="header-career-cash" class="hidden xl:inline font-display text-xs font-extrabold text-slate-900/85">Tour</span>
+                    <span id="header-skill-dot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-950 animate-pulse"></span>
+                </button>
+
+                <!-- Outils Secondaires : Options, Son, Aide -->
+                <div class="arena-header-group flex items-center gap-1 bg-slate-950/75 p-1 rounded-xl">
+                    <button onclick="toggleSkinsModal()" class="px-2.5 py-1 rounded-lg hover:bg-slate-800 text-slate-200 font-semibold flex items-center gap-1.5 transition-colors" title="Style, ambiance et mode pub">
+                        <i class="fa-solid fa-sliders text-amber-400 text-[11px]"></i>
+                        <span class="hidden sm:inline">Options</span>
+                    </button>
+
+                    <div class="h-4 w-px bg-slate-800"></div>
+
+                    <button id="btn-sound" onclick="toggleSound()" class="w-7 h-7 rounded-lg hover:bg-slate-800 text-amber-400 flex items-center justify-center transition-colors" title="Effets sonores (ON/OFF)">
+                        <i id="icon-sound" class="fa-solid fa-volume-high text-xs"></i>
+                    </button>
+                    <button onclick="toggleHelpModal()" class="w-7 h-7 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition-colors" title="Règles du jeu">
+                        <i class="fa-solid fa-circle-question text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- Relancer Partie Libre -->
+                <button id="btn-reset-freeplay" onclick="resetGame()" class="game-btn-secondary px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5 text-xs" title="Recommencer la manche">
+                    <i class="fa-solid fa-rotate-right text-emerald-400"></i>
+                    <span class="hidden sm:inline">Rejouer</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- PLATEAU DE JEU PRINCIPAL -->
+    <main class="flex-1 max-w-[1380px] w-full mx-auto px-4 py-3 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+
+        <!-- COLONNE GAUCHE : TABLEAU D'AFFICHAGE (SCOREBUG) -->
+        <div class="lg:col-span-4 xl:col-span-3 flex flex-col gap-3 order-2 lg:order-1">
+
+            <!-- Bandeau Match Carrière / Atelier -->
+            <div id="active-tournament-banner" class="hidden flex-col gap-1.5 career-surface border-l-4 border-l-amber-400 rounded-2xl px-3.5 py-2.5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div id="active-tournament-title" class="font-bold text-white text-xs truncate">Tournoi</div>
+                        <div id="active-tournament-legs" class="text-[11px] text-amber-300 font-semibold mt-0.5">Manches : 0 - 0</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="btn-banner-hub" onclick="openCareerHub('calendar')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-semibold">
+                            Menu
+                        </button>
+                        <button id="btn-banner-forfeit" onclick="openCareerConfirmModal('forfeit')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-red-950 text-slate-400 hover:text-red-300 border border-slate-800 text-[11px] font-semibold transition-colors">
+                            Abandon
+                        </button>
+                    </div>
+                </div>
+                <div id="active-challenge-line" class="hidden text-[11px] text-emerald-300 bg-slate-950/70 border border-slate-800 rounded-lg px-2.5 py-1 font-medium"></div>
+            </div>
+
+            <!-- Scorecards Joueurs -->
+            <div class="grid grid-cols-2 lg:grid-cols-1 gap-2.5">
+
+                <!-- JOUEUR 1 -->
+                <div id="card-p1" class="scorebug-card scorebug-active-p1 rounded-2xl p-3.5 relative overflow-hidden">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span id="badge-turn-p1" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+                            <h2 class="font-bold text-xs md:text-sm text-white flex items-center gap-1.5 truncate">
+                                <span id="p1-flag" class="text-sm"></span>
+                                <span id="name-p1" class="truncate">Joueur 1</span>
+                            </h2>
+                        </div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 shrink-0" id="tag-p1">À vous</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                        <button onclick="openCareerHub('profile')" id="p1-career-rank" class="text-[11px] text-slate-400 hover:text-amber-300 font-medium transition-colors">
+                            Mode Carrière disponible →
+                        </button>
+                        <span id="p1-chalk-badge" class="hidden text-[10px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded font-semibold">
+                            Magnésie (3m)
+                        </span>
+                    </div>
+
+                    <div class="flex items-end justify-between gap-2 my-1">
+                        <div class="flex items-baseline gap-2">
+                            <div id="score-p1" class="font-display font-extrabold text-5xl md:text-6xl text-white tracking-tight leading-none">501</div>
+                            <span id="legs-p1" class="hidden px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/35 font-display font-bold text-sm text-amber-300">0/2</span>
+                        </div>
+                        <div id="checkout-box-p1" class="hidden text-right">
+                            <div class="text-[9px] uppercase text-emerald-400 font-bold tracking-wider">Finition</div>
+                            <div id="checkout-text-p1" class="font-display text-sm font-bold text-emerald-300 bg-emerald-950/85 border border-emerald-500/40 px-2 py-0.5 rounded-md mt-0.5">T20 · T20 · D20</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 mt-2.5 pt-2 border-t border-slate-800/80 text-center">
+                        <div>
+                            <div class="text-slate-500 text-[10px] font-medium">Moyenne</div>
+                            <div id="avg-p1" class="font-display font-bold text-base text-slate-200">0.0</div>
+                        </div>
+                        <div>
+                            <div class="text-slate-500 text-[10px] font-medium">Record</div>
+                            <div id="best-p1" class="font-display font-bold text-base text-amber-400">0</div>
+                        </div>
+                        <div>
+                            <div class="text-slate-500 text-[10px] font-medium">Lancers</div>
+                            <div id="darts-p1" class="font-display font-bold text-base text-slate-200">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- JOUEUR 2 / ADVERSAIRE -->
+                <div id="card-p2" class="scorebug-card rounded-2xl p-3.5 opacity-60 relative overflow-hidden">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span id="badge-turn-p2" class="w-2 h-2 rounded-full bg-sky-400 hidden shrink-0"></span>
+                            <h2 class="font-bold text-xs md:text-sm text-slate-100 flex items-center gap-1.5 truncate">
+                                <i id="icon-p2" class="fa-solid fa-user-astronaut text-[11px] text-sky-400 shrink-0"></i>
+                                <span id="p2-flag" class="text-sm"></span>
+                                <span id="name-p2" class="truncate">IA Club</span>
+                            </h2>
+                        </div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-400 shrink-0" id="tag-p2">Attente</span>
+                    </div>
+
+                    <div id="p2-career-meta" class="hidden text-[11px] text-sky-300 font-medium mb-2"></div>
+
+                    <div class="flex items-end justify-between gap-2 my-1">
+                        <div class="flex items-baseline gap-2">
+                            <div id="score-p2" class="font-display font-extrabold text-5xl md:text-6xl text-white tracking-tight leading-none">501</div>
+                            <span id="legs-p2" class="hidden px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-500/35 font-display font-bold text-sm text-sky-300">0/2</span>
+                        </div>
+                        <div id="checkout-box-p2" class="hidden text-right">
+                            <div class="text-[9px] uppercase text-emerald-400 font-bold tracking-wider">Finition</div>
+                            <div id="checkout-text-p2" class="font-display text-sm font-bold text-emerald-300 bg-emerald-950/85 border border-emerald-500/40 px-2 py-0.5 rounded-md mt-0.5">D20</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 mt-2.5 pt-2 border-t border-slate-800/80 text-center">
+                        <div>
+                            <div class="text-slate-500 text-[10px] font-medium">Moyenne</div>
+                            <div id="avg-p2" class="font-display font-bold text-base text-slate-200">0.0</div>
+                        </div>
+                        <div>
+                            <div class="text-slate-500 text-[10px] font-medium">Record</div>
+                            <div id="best-p2" class="font-display font-bold text-base text-sky-400">0</div>
+                        </div>
+                        <div>
+                            <div class="text-slate-500 text-[10px] font-medium">Lancers</div>
+                            <div id="darts-p2" class="font-display font-bold text-base text-slate-200">0</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- VOLÉE EN COURS (3 EMPLACEMENTS) -->
+            <div class="glass-panel rounded-2xl p-3">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Volée</span>
+                    <span class="text-xs text-slate-400">Total <strong id="turn-total" class="font-display text-amber-400 text-base ml-1">0</strong></span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div id="slot-dart-0" class="dart-socket rounded-xl py-2 px-1.5 flex flex-col items-center justify-center min-h-[52px] transition-all">
+                        <span class="text-[9px] text-slate-500 font-bold">1</span>
+                        <span id="val-dart-0" class="font-display font-bold text-base text-slate-400">-</span>
+                    </div>
+                    <div id="slot-dart-1" class="dart-socket rounded-xl py-2 px-1.5 flex flex-col items-center justify-center min-h-[52px] transition-all">
+                        <span class="text-[9px] text-slate-500 font-bold">2</span>
+                        <span id="val-dart-1" class="font-display font-bold text-base text-slate-400">-</span>
+                    </div>
+                    <div id="slot-dart-2" class="dart-socket rounded-xl py-2 px-1.5 flex flex-col items-center justify-center min-h-[52px] transition-all">
+                        <span class="text-[9px] text-slate-500 font-bold">3</span>
+                        <span id="val-dart-2" class="font-display font-bold text-base text-slate-400">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HISTORIQUE DES VOLÉES -->
+            <div class="glass-panel rounded-2xl p-3 hidden sm:flex flex-col h-28">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Dernières volées</div>
+                <div id="history-log" class="flex-1 overflow-y-auto space-y-1 pr-1 text-xs text-slate-300">
+                    <div class="text-slate-500 italic text-center py-2">En attente du premier lancer</div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ZONE DE TIR CENTRALE -->
+        <div class="lg:col-span-8 xl:col-span-9 flex flex-col items-center justify-center order-1 lg:order-2 relative w-full">
+
+            <!-- Indication discrète au-dessus de la cible -->
+            <div class="mb-2 flex items-center gap-2 bg-slate-900/80 border border-slate-800/90 px-3.5 py-1 rounded-full">
+                <span id="status-indicator" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <p id="instruction-banner" class="text-xs font-medium text-slate-300">
+                    Maintenez pour viser · relâchez dans la <strong class="text-emerald-400">zone verte</strong>
+                </p>
+            </div>
+
+            <!-- Cadre Cible -->
+            <div class="relative w-full max-w-[780px] h-[500px] sm:h-[560px] md:h-[610px] flex items-center justify-center">
+                <canvas id="dartboard-canvas" class="w-full h-full rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] border border-slate-800/80"></canvas>
+
+                <!-- Bulle Mode Pub -->
+                <div id="drunk-thought-bubble" class="hidden absolute top-5 left-5 z-20 pointer-events-none bg-amber-400 text-slate-950 font-bold text-xs px-3 py-1.5 rounded-xl shadow-lg items-center gap-1.5">
+                    <i class="fa-solid fa-beer-mug-empty"></i>
+                    <span id="drunk-thought-text">Vise la cible du milieu !</span>
+                </div>
+
+                <!-- Bandeau TV sur gros coup -->
+                <div id="tv-broadcast-banner" class="hidden absolute bottom-3 inset-x-4 z-20 pointer-events-none flex-col items-center font-career-ui">
+                    <div class="bg-slate-950/92 px-4 py-1.5 rounded-full flex items-center gap-2.5 border border-amber-500/45 shadow-lg">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span id="tv-banner-title" class="font-display font-extrabold text-sm md:text-base text-amber-300 tracking-wide leading-none">180 MAXIMUM</span>
+                        <span class="text-slate-600">·</span>
+                        <span id="tv-banner-sub" class="text-[11px] text-slate-300 font-semibold uppercase tracking-wider">OVATION</span>
+                    </div>
+                </div>
+
+                <!-- Sous-titre Commentateur -->
+                <div id="commentary-ticker" class="opacity-0 translate-y-2 transition-all duration-300 absolute bottom-12 inset-x-8 z-20 pointer-events-none flex justify-center font-career-ui">
+                    <div class="bg-slate-950/90 px-3.5 py-1 rounded-full border border-slate-700/80 shadow-md flex items-center gap-2 max-w-[90%]">
+                        <i class="fa-solid fa-microphone-lines text-emerald-400 text-[10px] shrink-0"></i>
+                        <span id="commentary-ticker-text" class="text-[11px] text-slate-200 font-medium truncate"></span>
+                    </div>
+                </div>
+
+                <!-- Badge Fléchette de Match -->
+                <div id="slowmo-badge" class="hidden absolute top-5 right-5 px-3 py-1 rounded-full bg-red-600/95 text-white font-display font-bold text-xs tracking-wider uppercase shadow-lg animate-pulse pointer-events-none items-center gap-1.5 z-20">
+                    <i class="fa-solid fa-crosshairs text-[10px]"></i> FLÉCHETTE DE MATCH
+                </div>
+
+                <!-- Jauge Focus Latérale -->
+                <div id="focus-gauge-container" class="flex absolute right-4 md:right-6 top-1/2 -translate-y-1/2 flex-col items-center gap-1.5 glass-panel px-2.5 py-3 rounded-2xl border border-slate-700/70 pointer-events-none z-20">
+                    <span class="text-[10px] font-display font-bold uppercase tracking-widest text-slate-300">FOCUS</span>
+                    <div class="w-3.5 h-48 md:h-56 bg-slate-950 rounded-full p-0.5 border border-slate-800 relative overflow-hidden flex flex-col justify-end">
+                        <div id="focus-green-zone" class="absolute inset-x-0 top-[15%] h-[16%] bg-emerald-500/35 border-y border-emerald-400 z-10 flex items-center justify-center transition-all duration-300">
+                            <div class="w-full h-0.5 bg-emerald-300"></div>
+                        </div>
+                        <div id="power-bar-fill" class="w-full bg-gradient-to-t from-amber-600 via-amber-400 to-emerald-400 rounded-full transition-none" style="height: 0%;"></div>
+                    </div>
+                    <i class="fa-solid fa-bullseye text-emerald-400 text-[11px]"></i>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- MODALE DE FIN DE MATCH -->
+    <div id="victory-modal" class="font-career-ui fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="career-modal-card rounded-3xl max-w-md w-full p-6 border border-slate-700/80 text-center">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-b from-amber-400 to-amber-600 flex items-center justify-center shadow-lg mb-3">
+                <i class="fa-solid fa-trophy text-2xl text-slate-950"></i>
+            </div>
+            <h2 id="victory-title" class="font-display font-extrabold text-3xl md:text-4xl text-white tracking-wide">VICTOIRE</h2>
+            <p id="victory-subtitle" class="text-sm text-slate-300 font-medium mt-1 mb-4">Manche remportée</p>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 mb-4 grid grid-cols-3 gap-2 text-center">
+                <div>
+                    <div class="text-[11px] text-slate-400 font-medium">Moyenne</div>
+                    <div id="victory-avg" class="font-display font-extrabold text-2xl text-white mt-0.5">65.4</div>
+                </div>
+                <div>
+                    <div class="text-[11px] text-slate-400 font-medium">Record</div>
+                    <div id="victory-best" class="font-display font-extrabold text-2xl text-amber-400 mt-0.5">140</div>
+                </div>
+                <div>
+                    <div class="text-[11px] text-slate-400 font-medium">Lancers</div>
+                    <div id="victory-darts" class="font-display font-extrabold text-2xl text-emerald-400 mt-0.5">18</div>
+                </div>
+            </div>
+
+            <!-- Récapitulatif Carrière -->
+            <div id="victory-career-box" class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 mb-5 text-left space-y-2">
+                <div id="victory-bracket-banner" class="hidden text-xs font-bold text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-1.5 text-center"></div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-slate-400">Récompenses</span>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span id="victory-reward-cash" class="font-display font-bold text-sm px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">+100 €</span>
+                        <span id="victory-reward-merit" class="hidden font-display font-bold text-sm px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">+200 pts</span>
+                        <span id="victory-reward-fans" class="hidden font-display font-bold text-sm px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30">+80 fans</span>
+                        <span id="victory-reward-xp" class="font-display font-bold text-sm px-2 py-0.5 rounded-md bg-slate-800 text-slate-200 border border-slate-700">+200 XP</span>
+                    </div>
+                </div>
+                <div id="victory-levelup-banner" class="hidden text-xs bg-amber-500/15 border border-amber-400/50 text-amber-200 px-3 py-1.5 rounded-xl text-center font-semibold"></div>
+                <div id="victory-unlock-banner" class="hidden text-xs bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 px-3 py-1.5 rounded-xl text-center font-semibold"></div>
+                <div id="victory-challenge-banner" class="hidden text-xs bg-slate-900 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-center"></div>
+                <div id="victory-achievements-banner" class="hidden text-xs bg-amber-500/10 border border-amber-500/30 text-amber-200 px-3 py-1.5 rounded-xl text-center"></div>
+            </div>
+
+            <div class="flex gap-2.5">
+                <button id="btn-victory-career" onclick="openCareerFromVictory()" class="game-btn-secondary px-4 py-3 rounded-xl font-bold text-xs">
+                    Carrière
+                </button>
+                <button id="btn-victory-replay" onclick="closeVictoryAndReset()" class="game-btn-gold flex-1 py-3 rounded-xl font-extrabold text-sm">
+                    Rejouer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HUB PLEIN ÉCRAN MODE CARRIÈRE -->
+    <div id="career-hub-overlay" class="font-career-ui career-backdrop fixed inset-0 z-40 hidden flex-col overflow-y-auto">
+        <div id="career-hub-root" class="w-full min-h-full"></div>
+    </div>
+
+    <!-- MODALE ÉVÉNEMENT / INTERVIEW -->
+    <div id="career-event-modal" class="font-career-ui fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="career-surface career-modal-card rounded-3xl max-w-lg w-full p-6 border border-slate-700/80 text-left">
+            <div id="career-event-body"></div>
+        </div>
+    </div>
+
+    <!-- MODALE BILAN DE FIN DE SAISON -->
+    <div id="career-season-modal" class="font-career-ui fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="career-surface career-modal-card rounded-3xl max-w-xl w-full p-6 border border-slate-700/80 text-left">
+            <div id="career-season-body"></div>
+        </div>
+    </div>
+
+    <!-- MODALE CONFIRMATION -->
+    <div id="career-confirm-modal" class="font-career-ui fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="career-surface career-modal-card rounded-3xl max-w-md w-full p-6 border border-slate-700/80 text-center space-y-4">
+            <div class="w-11 h-11 mx-auto rounded-xl bg-red-500/15 border border-red-500/35 flex items-center justify-center text-red-400 text-lg">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="career-confirm-title" class="font-bold text-lg text-white">Confirmer</h3>
+            <p id="career-confirm-desc" class="text-sm text-slate-300 leading-relaxed"></p>
+            <div class="flex gap-3 pt-1">
+                <button onclick="closeCareerConfirmModal()" class="game-btn-secondary flex-1 py-2.5 rounded-xl font-semibold text-sm">Annuler</button>
+                <button onclick="executeCareerConfirmAction()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm transition-colors">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE STYLE & PERSONNALISATION -->
+    <div id="skins-modal" class="font-career-ui fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="career-modal-card rounded-3xl max-w-lg w-full p-6 border border-slate-700/80 text-left">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+                <div>
+                    <h3 class="font-bold text-base md:text-lg text-white">Options &amp; Style</h3>
+                    <p class="text-xs text-slate-400">Équipement visuel, ambiance sonore et mode pub</p>
+                </div>
+                <button onclick="toggleSkinsModal()" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="mb-5">
+                <label class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 block">Fléchettes</label>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="dart-skins-grid">
+                    <button onclick="selectDartSkin('classic')" id="skin-dart-classic" class="p-3 rounded-2xl border border-amber-500 bg-amber-500/10 text-left transition-all">
+                        <div class="font-bold text-xs text-white">Cuivre Pro</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Classique</div>
+                    </button>
+                    <button onclick="selectDartSkin('cyber')" id="skin-dart-cyber" class="p-3 rounded-2xl border border-slate-800 bg-slate-900/80 hover:border-slate-600 text-left transition-all">
+                        <div class="font-bold text-xs text-cyan-300">Néon</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Bleu électrique</div>
+                    </button>
+                    <button onclick="selectDartSkin('office')" id="skin-dart-office" class="p-3 rounded-2xl border border-slate-800 bg-slate-900/80 hover:border-slate-600 text-left transition-all">
+                        <div class="font-bold text-xs text-sky-300">Bureau</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Blanc &amp; cobalt</div>
+                    </button>
+                    <button onclick="selectDartSkin('gold')" id="skin-dart-gold" class="p-3 rounded-2xl border border-slate-800 bg-slate-900/80 hover:border-slate-600 text-left transition-all">
+                        <div class="font-bold text-xs text-amber-300">Or 24k</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Édition Prestige</div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-5">
+                <label class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 block">Cible</label>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="board-skins-grid">
+                    <button onclick="selectBoardSkin('pro')" id="skin-board-pro" class="p-3 rounded-2xl border border-amber-500 bg-amber-500/10 text-left transition-all">
+                        <div class="font-bold text-xs text-white">Arène TV</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Officielle</div>
+                    </button>
+                    <button onclick="selectBoardSkin('pub')" id="skin-board-pub" class="p-3 rounded-2xl border border-slate-800 bg-slate-900/80 hover:border-slate-600 text-left transition-all">
+                        <div class="font-bold text-xs text-amber-200">Pub Anglais</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Bois &amp; laiton</div>
+                    </button>
+                    <button onclick="selectBoardSkin('cyber')" id="skin-board-cyber" class="p-3 rounded-2xl border border-slate-800 bg-slate-900/80 hover:border-slate-600 text-left transition-all">
+                        <div class="font-bold text-xs text-fuchsia-300">Arcade</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Contraste nuit</div>
+                    </button>
+                    <button onclick="selectBoardSkin('office')" id="skin-board-office" class="p-3 rounded-2xl border border-slate-800 bg-slate-900/80 hover:border-slate-600 text-left transition-all">
+                        <div class="font-bold text-xs text-emerald-300">Club Clair</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Ardoise douce</div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-5 pt-3 border-t border-slate-800/80 space-y-2.5">
+                <label class="text-xs font-bold uppercase tracking-wider text-slate-400 block">Ambiance &amp; Fun</label>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-commentator" onclick="toggleCommentator()" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                        <i class="fa-solid fa-microphone-lines text-[11px]"></i>
+                        <span>Commentateur</span>
+                    </button>
+                    <button id="btn-crowd-ambience" onclick="toggleCrowdAmbience()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                        <i class="fa-solid fa-users text-[11px]"></i>
+                        <span>Public</span>
+                    </button>
+                    <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1">
+                        <button id="btn-drunk-mode" onclick="toggleDrunkMode()" class="px-2.5 py-1 rounded-lg text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-all">
+                            <i class="fa-solid fa-beer-mug-empty text-amber-400 text-[11px]"></i>
+                            <span>Mode Pub :</span>
+                            <strong id="drunk-level-badge" class="font-display text-xs text-slate-400">OFF</strong>
+                        </button>
+                        <button onclick="addDrunkPint()" class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold text-xs transition-colors" title="Ajouter une pinte (max 5)">
+                            +1
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="toggleSkinsModal()" class="game-btn-gold w-full py-2.5 rounded-xl font-extrabold text-sm">
+                Fermer
+            </button>
+        </div>
+    </div>
+
+    <!-- MODALE RÈGLES DU JEU -->
+    <div id="help-modal" class="font-career-ui fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="career-modal-card rounded-3xl max-w-lg w-full p-6 border border-slate-700/80 text-left">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+                <h3 class="font-bold text-lg text-white">Comment jouer</h3>
+                <button onclick="toggleHelpModal()" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="space-y-3.5 text-sm text-slate-300 leading-relaxed max-h-[70vh] overflow-y-auto pr-1">
+                <div>
+                    <div class="font-bold text-amber-300 mb-0.5">Viser et lancer</div>
+                    <p class="text-xs text-slate-300">Placez le viseur sur la cible, maintenez le clic pour charger la jauge à droite, puis relâchez dans la <strong class="text-emerald-400">zone verte</strong>. Garder le clic enfoncé trop longtemps fait trembler le bras.</p>
+                </div>
+                <div>
+                    <div class="font-bold text-white mb-0.5">Règle du Double Out</div>
+                    <p class="text-xs text-slate-300">Pour tomber exactement à 0, la dernière fléchette doit atterrir dans l'anneau extérieur (Double) ou le centre rouge (Bullseye, 50 pts). Dépasser 0 ou finir à 1 annule la volée (Bust).</p>
+                </div>
+                <div>
+                    <div class="font-bold text-emerald-300 mb-0.5">Progression en Carrière</div>
+                    <p class="text-xs text-slate-300">Débutez en 1 étoile dans les tournois de pubs, améliorez vos attributs et votre équipement, et grimpez au classement mondial jusqu'à Ally Pally.</p>
+                </div>
+            </div>
+            <button onclick="toggleHelpModal()" class="game-btn-secondary mt-5 w-full py-2.5 rounded-xl font-semibold text-sm">
+                Fermer
+            </button>
+        </div>
+    </div>
+
+    <!-- NOTIFICATIONS TOAST -->
+    <div id="career-toast-container" class="font-career-ui fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none max-w-sm w-[calc(100%-2rem)] sm:w-auto"></div>
+
+    <!-- SCRIPTS DU JEU -->
+    <script src="js/constants.js"></script>
+    <script src="js/career-data.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/career.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/career-ui.js"></script>
+    <script src="js/render.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/input.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
