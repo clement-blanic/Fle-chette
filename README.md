@@ -29,7 +29,7 @@ lancer, flèches pour viser, Échap pour la pause.
 - 12 adversaires IA fictifs (moyenne 35 à 102) qui jouent les vraies routes de finish.
 - Rendu Canvas 2.5D (3 thèmes de cible), effets, son procédural et commentateur en français.
 - Interface façon retransmission TV.
-- Mode carrière façon MyCareer : en cours (voir `v2/docs/CARRIERE.md`).
+- Mode carrière façon MyCareer : du bar à la carte pro (École de qualification, circuit Challenge, saisons pro), Jouer / Temps forts / Simuler, mentor, rival et interviews (design : `v2/docs/CARRIERE.md`).
 
 ## Organisation du code (v2)
 

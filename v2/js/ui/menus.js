@@ -86,6 +86,14 @@
         const n = String(S.get('playerName') || '').trim();
         return n || 'Joueur 1';
     }
+    /* ---------- Carrière (DP.CareerUI) ---------- */
+    function careerReady() { return !!(DP.CareerUI && typeof DP.CareerUI.open === 'function'); }
+    function careerExists() {
+        try { return !!(DP.CareerUI && DP.CareerUI.hasSave && DP.CareerUI.hasSave()); } catch (err) { return false; }
+    }
+    function careerMatch() {
+        try { return !!(DP.CareerUI && DP.CareerUI.isMatchActive && DP.CareerUI.isMatchActive()); } catch (err) { return false; }
+    }
     function safeView() {
         try { return DP.Match && typeof DP.Match.getView === 'function' ? DP.Match.getView() : null; } catch (err) { return null; }
     }
@@ -133,10 +141,10 @@
                     <span class="mi-icon">${ICON.target}</span>
                     <span class="mi-text"><span class="mi-title">Entraînement</span><span class="mi-sub">Seul, sans pression</span></span>
                 </button>
-                <button type="button" class="menu-item" data-action="career" aria-disabled="true">
+                <button type="button" class="menu-item" data-action="career"${careerReady() ? '' : ' aria-disabled="true"'}>
                     <span class="mi-icon">${ICON.trophy}</span>
-                    <span class="mi-text"><span class="mi-title">Carrière</span><span class="mi-sub">Du pub au championnat du monde</span></span>
-                    <span class="badge">Bientôt</span>
+                    <span class="mi-text"><span class="mi-title">Carrière</span><span class="mi-sub">Du bar au championnat du monde</span></span>
+                    ${careerReady() ? (careerExists() ? '<span class="badge badge--gold">Reprendre</span>' : '<span class="badge badge--gold">Nouveau</span>') : '<span class="badge">Bientôt</span>'}
                 </button>
                 <button type="button" class="menu-item" data-action="options">
                     <span class="mi-icon">${ICON.gear}</span>
@@ -380,7 +388,7 @@
                 <p class="pause-sum" data-ref="pause-sum"></p>
                 <div class="stack">
                     <button type="button" class="btn btn--primary btn--lg btn--block" data-action="resume">${ICON.play}<span>Reprendre</span></button>
-                    <button type="button" class="btn btn--block" data-action="restart">${ICON.restart}<span>Recommencer</span></button>
+                    <button type="button" class="btn btn--block" data-action="restart" data-ref="restart">${ICON.restart}<span>Recommencer</span></button>
                     <button type="button" class="btn btn--block" data-action="options">${ICON.gear}<span>Options</span></button>
                     <button type="button" class="btn btn--block" data-action="help">${ICON.help}<span>Règles</span></button>
                     <button type="button" class="btn btn--danger btn--block" data-action="quit">${ICON.exit}<span data-ref="quit-txt">Quitter le match</span></button>
@@ -400,8 +408,11 @@
         } else {
             el.innerHTML = `<span>${esc(v.modeLabel || 'Entraînement')}</span>`;
         }
+        const career = careerMatch();
         const q = root.querySelector('[data-ref="quit-txt"]');
-        if (q) q.textContent = 'Quitter le match';
+        if (q) q.textContent = career ? 'Abandonner le match (défaite)' : 'Quitter le match';
+        const rs = root.querySelector('[data-screen="pause"] [data-ref="restart"]');
+        if (rs) rs.hidden = career;
         quitArmed = 0;
     }
 
@@ -557,6 +568,7 @@
             return;
         }
         if (DP.HUD) DP.HUD.reset();
+        if (DP.HUD && DP.HUD.setContext) DP.HUD.setContext(null);
         matchActive = true;
         try {
             DP.Match.start(config);
@@ -575,6 +587,24 @@
         }
     }
 
+    /* Match lancé par un autre module (pont carrière) : l'écran match s'affiche sans relancer DP.Match. */
+    function enterMatch() {
+        clearTimeout(resultsTimer);
+        matchActive = true;
+        lastConfig = null;
+        show('match');
+        const v = safeView();
+        if (v && DP.HUD) DP.HUD.render(v);
+        if (!S.get('tutorialDone') && DP.HUD && !(DP.HUD.isTutorialOpen && DP.HUD.isTutorialOpen())) {
+            DP.HUD.showTutorial(() => setAim());
+            setAim();
+        }
+    }
+    function leaveMatch() {
+        clearTimeout(resultsTimer);
+        matchActive = false;
+    }
+
     function pause() {
         if (!matchActive || screen !== 'match') return;
         try { if (DP.Match && DP.Match.pause) DP.Match.pause(); } catch (err) { console.warn('[UI] pause', err); }
@@ -588,6 +618,13 @@
     }
     function quit() {
         clearTimeout(resultsTimer);
+        if (careerMatch()) {
+            // Carrière : abandonner = défaite. Le pont résout le match, l'UI carrière reprend la main.
+            matchActive = false;
+            if (DP.HUD) DP.HUD.reset();
+            try { DP.CareerUI.abandonMatch(); } catch (err) { console.warn('[UI] abandon carrière', err); show('menu'); }
+            return;
+        }
         try { if (DP.Match && DP.Match.abandon) DP.Match.abandon(); } catch (err) { console.warn('[UI] abandon', err); }
         matchActive = false;
         returnTo = 'menu';
@@ -595,7 +632,7 @@
         show('menu');
     }
     function restart() {
-        if (!lastConfig) return quit();
+        if (careerMatch() || !lastConfig) return quit();
         try { if (DP.Match && DP.Match.abandon) DP.Match.abandon(); } catch (err) { /* ignore */ }
         returnTo = 'menu';
         startMatch(lastConfig);
@@ -634,7 +671,11 @@
         switch (a) {
             case 'quick': setup.kind = 'versus'; if (!MODES_VERSUS.some((m) => m.id === setup.mode)) setup.mode = '501'; show('setup'); break;
             case 'training': setup.kind = 'solo'; setup.mode = 'practice'; show('setup'); break;
-            case 'career': toast('Le mode Carrière arrive bientôt : il est en cours de conception.'); break;
+            case 'career':
+                if (careerReady()) {
+                    try { DP.CareerUI.open(); } catch (err) { console.warn('[UI] carrière', err); toast('Le mode Carrière n’a pas pu s’ouvrir.'); }
+                } else toast('Le mode Carrière arrive bientôt : il est en cours de conception.');
+                break;
             case 'options': returnTo = screen === 'pause' ? 'pause' : 'menu'; show('options'); break;
             case 'help': returnTo = screen === 'pause' ? 'pause' : 'menu'; show('help'); break;
             case 'back': goBack(); break;
@@ -708,6 +749,7 @@
         DP.bus.on('turn:start', () => { if (screen === 'match') setAim(); });
         DP.bus.on('match:won', (p) => {
             if (!matchActive) return;
+            if (careerMatch()) return; // l'après-match carrière remplace les résultats standard
             const view = (p && p.view) || safeView();
             clearTimeout(resultsTimer);
             resultsTimer = setTimeout(() => {
@@ -795,6 +837,9 @@
         pause,
         resume,
         startMatch,
+        enterMatch,
+        leaveMatch,
+        toast,
         quit,
         current: () => screen,
         getLastConfig: () => lastConfig

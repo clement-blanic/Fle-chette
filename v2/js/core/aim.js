@@ -28,7 +28,37 @@
     const TOUCH_REFOCUS = 0.035;  // au doigt, bouger beaucoup en début de charge relance la concentration
     const SPREAD_RADIUS_K = 2;    // rayon affiché = 2 écarts-types (~86 % des fléchettes)
 
-    let profile = { stability: 70, focus: 70, clutch: 70 };
+    /* ---------- Compétences → effets (équilibrage carrière) ----------
+       Chaque courbe associe une compétence (0..100) à un effet, par points d'ancrage interpolés.
+       À 70 (profil par défaut, partie rapide), chaque courbe redonne EXACTEMENT la formule
+       d'origine : la partie rapide garde la même sensation. En dessous, la courbe est bien plus
+       raide (un débutant de carrière disperse beaucoup), au-dessus elle s'affine plus doucement.
+       - stability → écart-type de base (unités normalisées) : la qualité du geste ;
+       - focus     → demi-largeur de la fenêtre idéale (part de la jauge) et clémence des
+                     relâchements imparfaits (multiplicateur des pénalités de timing) ;
+       - clutch    → part de la pression du moment réellement ressentie (0..1) et poids de cette
+                     tension sur la dispersion (`choke` : un nerveux « serre » sur les doubles). */
+    const DEFAULT_PROFILE = { stability: 70, focus: 70, clutch: 70 };
+    const CURVES = {
+        sigma:   [[0, 0.130], [20, 0.105], [30, 0.088], [40, 0.0725], [50, 0.0672], [60, 0.0600], [70, 0.052], [80, 0.0475], [90, 0.0420], [100, 0.038]],
+        window:  [[0, 0.035], [40, 0.054], [70, 0.0715], [100, 0.088]],
+        lenient: [[0, 1.45], [40, 1.18], [70, 1.0], [100, 0.88]],
+        nerves:  [[0, 1.0], [40, 0.85], [70, 0.475], [100, 0.18]],
+        choke:   [[0, 0.45], [40, 0.32], [70, 0.2], [100, 0.12]]
+    };
+    function curve(name, skill) {
+        const pts = CURVES[name];
+        const s = U.clamp(+skill || 0, 0, 100);
+        for (let i = 1; i < pts.length; i++) {
+            if (s <= pts[i][0]) {
+                const a = pts[i - 1], b = pts[i];
+                return U.lerp(a[1], b[1], (s - a[0]) / (b[0] - a[0]));
+            }
+        }
+        return pts[pts.length - 1][1];
+    }
+
+    let profile = Object.assign({}, DEFAULT_PROFILE);
     let userEnabled = true;
     let canvasEl = null;
 
@@ -59,12 +89,12 @@
     function tension() {
         const p = DP.Match && DP.Match.getPressure ? DP.Match.getPressure() : null;
         const level = p ? p.level : 0;
-        return U.clamp(level * U.lerp(1, 0.25, norm01(profile.clutch)), 0, 1);
+        return U.clamp(level * curve('nerves', profile.clutch), 0, 1);
     }
 
     function sweetWindow(ten) {
         const a = assist();
-        const hw = (0.04 + 0.045 * norm01(profile.focus)) * a.window * (1 - 0.3 * ten);
+        const hw = curve('window', profile.focus) * a.window * (1 - 0.3 * ten);
         return {
             from: U.clamp(SWEET_CENTER - hw, 0.3, 0.95),
             to: U.clamp(SWEET_CENTER + hw, 0.35, 0.97),
@@ -75,21 +105,23 @@
         };
     }
 
-    /* Multiplicateur de dispersion et qualité selon le moment du relâchement. */
+    /* Multiplicateur de dispersion et qualité selon le moment du relâchement.
+       La pénalité (mult − 1) est pondérée par la clémence liée au focus (1 à 70). */
     function timing(charge, overhold, sw) {
         const a = assist();
-        if (overhold > 0 || charge >= 1) return { mult: 2.25 + 1.75 * overhold, quality: 'bad' };
+        const L = curve('lenient', profile.focus);
+        if (overhold > 0 || charge >= 1) return { mult: 1 + L * (1.25 + 1.75 * overhold), quality: 'bad' };
         if (charge >= sw.from && charge <= sw.to) {
             const d = Math.abs(charge - sw.center) / sw.half;
             if (d <= 0.4) return { mult: 1, quality: 'perfect' };
-            return { mult: 1 + 0.45 * ((d - 0.4) / 0.6), quality: 'good' };
+            return { mult: 1 + L * 0.45 * ((d - 0.4) / 0.6), quality: 'good' };
         }
         if (charge < sw.from) {
             const e = (sw.from - charge) / sw.from;
-            return { mult: 1.45 + 2.4 * e * a.early, quality: sw.from - charge <= sw.half * 0.9 ? 'ok' : 'bad' };
+            return { mult: 1 + L * (0.45 + 2.4 * e * a.early), quality: sw.from - charge <= sw.half * 0.9 ? 'ok' : 'bad' };
         }
         const l = (charge - sw.to) / (1 - sw.to);
-        return { mult: 1.45 + 0.8 * l, quality: charge - sw.to <= sw.half * 0.9 ? 'ok' : 'bad' };
+        return { mult: 1 + L * (0.45 + 0.8 * l), quality: charge - sw.to <= sw.half * 0.9 ? 'ok' : 'bad' };
     }
 
     /* Calcule l'état complet à l'instant t. */
@@ -107,7 +139,7 @@
         }
 
         // Dispersion (écart-type) : stabilité × aide × tension × timing
-        const base = U.lerp(0.08, 0.04, stab) * a.sigma * (1 + 0.2 * ten) * (inZone ? 0.9 : 1);
+        const base = curve('sigma', profile.stability) * a.sigma * (1 + curve('choke', profile.clutch) * ten) * (inZone ? 0.9 : 1);
         const tm = charging ? timing(charge, overhold, sw) : timing(0, 0, sw);
         const sigma = base * tm.mult;
 
@@ -319,6 +351,73 @@
         });
     }
 
+    function resetProfile() { profile = Object.assign({}, DEFAULT_PROFILE); }
+
+    /* ---------- Estimation du niveau attendu (pour le « niveau prouvé » de la carrière) ----------
+       Table mesurée par simulation (501 double out, aide « normal », ~3000 legs par case) d'un humain
+       qui vise T20 puis suit DP.Rules.checkoutRoute, avec une petite erreur de placement et un
+       relâchement tiré autour du centre de la fenêtre idéale avec un écart-type `sd` (ms).
+       Lignes : compétence (profil égal partout) 0, 10 … 100 ; colonnes : sd 0/20/35/50/70/90 ms. */
+    const EXPECTED = {
+        skills: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+        sd: [0, 20, 35, 50, 70, 90],
+        avg: [[37, 27, 23, 21, 19, 17],
+              [43, 34, 27, 25, 23, 21],
+              [50, 41, 34, 31, 28, 26],
+              [62, 53, 44, 40, 36, 33],
+              [75, 67, 57, 52, 48, 44],
+              [81, 76, 66, 59, 55, 51],
+              [90, 86, 77, 70, 64, 60],
+              [99, 95, 89, 82, 76, 72],
+              [104, 102, 97, 90, 84, 80],
+              [112, 111, 106, 100, 94, 89],
+              [118, 117, 113, 107, 102, 97]],
+        co:  [[10, 6, 5, 4, 4, 3],
+              [13, 9, 6, 6, 5, 4],
+              [16, 12, 9, 8, 7, 6],
+              [23, 17, 13, 11, 10, 9],
+              [30, 24, 19, 17, 16, 13],
+              [34, 30, 24, 21, 19, 17],
+              [40, 37, 32, 27, 24, 23],
+              [47, 44, 39, 36, 32, 30],
+              [50, 49, 46, 40, 36, 35],
+              [56, 56, 52, 47, 43, 41],
+              [62, 62, 58, 52, 49, 47]]
+    };
+    const TIMING_SD = { parfait: 0, perfect: 0, bon: 35, good: 35, moyen: 50, average: 50, irregulier: 70, 'irrégulier': 70, faible: 90 };
+
+    /* Poids mesurés : la stabilité fait l'essentiel de la moyenne, le focus le régularise,
+       le sang-froid ne joue que sur les finishs (il pèse donc plus sur le % de checkout). */
+    function effectiveSkill(p, wClutch) {
+        const v = (k) => (p && p[k] != null && isFinite(p[k]) ? U.clamp(+p[k], 0, 100) : DEFAULT_PROFILE[k]);
+        return (0.8 - wClutch) * v('stability') + 0.2 * v('focus') + wClutch * v('clutch');
+    }
+    /* skillOfTiming : 0..100 (100 = relâchement toujours parfait, 50 = humain moyen-bon,
+       écart-type ≈ 100 − valeur en ms) ou 'parfait' | 'bon' | 'moyen' | 'irregulier' | 'faible'. */
+    function timingSd(t) {
+        if (typeof t === 'string' && TIMING_SD[t.toLowerCase()] != null) return TIMING_SD[t.toLowerCase()];
+        if (t == null || !isFinite(t)) return 50;
+        return U.clamp(100 - +t, 0, 90);
+    }
+    function lookup(axis, v) {
+        const x = U.clamp(v, axis[0], axis[axis.length - 1]);
+        let i = 1;
+        while (i < axis.length - 1 && x > axis[i]) i++;
+        return { i0: i - 1, i1: i, f: (x - axis[i - 1]) / (axis[i] - axis[i - 1]) };
+    }
+    function bilinear(table, s, sd) {
+        const r = lookup(EXPECTED.skills, s), c = lookup(EXPECTED.sd, sd);
+        const row = (i) => U.lerp(table[i][c.i0], table[i][c.i1], c.f);
+        return U.lerp(row(r.i0), row(r.i1), r.f);
+    }
+    function expectedStats(p, skillOfTiming) {
+        const src = p || profile, sd = timingSd(skillOfTiming);
+        return {
+            avg: Math.round(bilinear(EXPECTED.avg, effectiveSkill(src, 0.1), sd) * 10) / 10,
+            checkoutPct: Math.round(bilinear(EXPECTED.co, effectiveSkill(src, 0.25), sd) * 10) / 10
+        };
+    }
+
     function setEnabled(v) {
         userEnabled = !!v;
         if (!userEnabled) { pressed = false; cancelCharge(); }
@@ -338,6 +437,13 @@
         setEnabled,
         setProfile,
         getProfile: () => Object.assign({}, profile),
+        /* Revient au profil de la partie rapide (70/70/70) — à appeler en sortant d'un match de carrière. */
+        resetProfile,
+        DEFAULT_PROFILE: Object.freeze(Object.assign({}, DEFAULT_PROFILE)),
+        /* Moyenne (3 fléchettes) attendue en 501 double out pour ce profil et ce timing (aide « normal »). */
+        expectedAverage: (p, skillOfTiming) => expectedStats(p, skillOfTiming).avg,
+        /* { avg, checkoutPct } attendus (même table). */
+        expectedStats,
         resetStreak: () => { perfectStreak = 0; inZone = false; },
         /* Pour les tests et les démos (sans DOM). */
         _debug: {
@@ -345,7 +451,9 @@
             press: (t) => { pressed = true; startCharge(t == null ? now() : t); },
             release: (t) => { pressed = false; release(t == null ? now() : t, false); },
             tick,
-            compute
+            compute,
+            curve,
+            curves: CURVES
         }
     };
 })(window.DP);

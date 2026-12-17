@@ -25,6 +25,31 @@
     let visitBust = false;
     let visible = false;
     let lastBannerId = null;
+    let context = null; // bandeau carrière { eventName, round, stake } | null
+
+    /* ---------- Bandeau de contexte (carrière) au-dessus du scorebug ---------- */
+    function applyContext() {
+        if (!hudEl) return;
+        let el = hudEl.querySelector('.sb-ctx');
+        if (!context) { if (el) el.remove(); return; }
+        if (!el) {
+            el = document.createElement('div');
+            el.className = 'sb-ctx';
+            hudEl.insertBefore(el, hudEl.firstChild);
+        }
+        const c = context;
+        el.innerHTML = `<span class="sb-ctx-ev">${esc(c.eventName || '')}</span>`
+            + (c.round ? `<span class="sb-ctx-round">${esc(c.round)}</span>` : '')
+            + (c.stake ? `<span class="sb-ctx-stake">${esc(c.stake)}</span>` : '');
+    }
+    function setContext(ctx) {
+        context = ctx && (ctx.eventName || ctx.round || ctx.stake) ? {
+            eventName: ctx.eventName ? String(ctx.eventName) : '',
+            round: ctx.round ? String(ctx.round) : '',
+            stake: ctx.stake ? String(ctx.stake) : ''
+        } : null;
+        applyContext();
+    }
 
     /* ---------- Utilitaires d'affichage ---------- */
     function fmtAvg(v) {
@@ -131,6 +156,7 @@
                 <div class="sb-route" hidden><span class="sb-route-label">Finish</span><span class="sb-chips"></span></div>
             </section>`;
         prevVisitLen = 0;
+        applyContext();
     }
 
     function markSvg(n) {
@@ -498,6 +524,8 @@
         showTutorial,
         closeTutorial,
         isTutorialOpen: () => !!tutoEl,
-        getLastView: () => lastView
+        getLastView: () => lastView,
+        setContext,
+        getContext: () => context
     };
 })(window.DP);
