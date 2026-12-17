@@ -775,3 +775,21 @@ body.in-career:not(.in-match) #board-canvas { transform: translateX(28vw) scale(
 .cflag .flag-svg { width: 18px; height: 12px; }
 .cflag--big .flag-svg { width: 24px; height: 16px; }
 .ccountry .flag-svg { width: 27px; height: 18px; border-radius: 3px; }
+
+/* Logos des styles de jeu (assets/styles/*.webp) */
+.cchoice--style { display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: 16px; align-content: start; }
+.cchoice--style > :not(.cchoice-logo):not(.cchoice-check) { grid-column: 2; }
+.cchoice-logo { grid-column: 1; grid-row: 1 / span 3; align-self: center; width: 92px; height: 92px; object-fit: contain;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .55)); transition: transform .25s var(--ease, ease), filter .25s; }
+.cchoice--style:hover .cchoice-logo { transform: scale(1.05) rotate(-2deg); }
+.cchoice--style[aria-checked="true"] .cchoice-logo { transform: scale(1.08); filter: drop-shadow(0 0 18px rgba(255, 184, 28, .45)) drop-shadow(0 6px 14px rgba(0, 0, 0, .55)); }
+.pcard-logo { position: relative; z-index: 1; width: 62%; max-width: 170px; aspect-ratio: 1; height: auto; object-fit: contain;
+    filter: drop-shadow(0 8px 22px rgba(0, 0, 0, .7)); animation: pcard-logo-in .35s var(--ease, ease) both; }
+.pcard-art.has-logo .pcard-mono { display: none; }
+.pcard-art.has-logo svg { opacity: .5; }
+@keyframes pcard-logo-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) {
+    .cchoice--style { grid-template-columns: 64px minmax(0, 1fr); column-gap: 12px; }
+    .cchoice-logo { width: 64px; height: 64px; }
+}
+@media (prefers-reduced-motion: reduce) { .pcard-logo { animation: none; } .cchoice-logo { transition: none; } }

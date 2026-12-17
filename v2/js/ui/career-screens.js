@@ -252,6 +252,18 @@
         SKILLS.forEach((s) => { out[s.id] = num(base[s.id], 40) + (og && og.skillBonus ? num(og.skillBonus[s.id], 0) : 0); });
         return out;
     }
+    /* Logo du style de jeu (assets/styles/<id>.webp) ; accepte l'id ou le libellé. */
+    const STYLE_LOGOS = ['scorer', 'finisher', 'metronome', 'iceman'];
+    function styleIdOf(v) {
+        if (!v) return null;
+        if (STYLE_LOGOS.includes(v)) return v;
+        const st = content().styles.find((x) => x.label === v || x.id === v);
+        return st && STYLE_LOGOS.includes(st.id) ? st.id : null;
+    }
+    function styleLogo(v, cls) {
+        const id = styleIdOf(v);
+        return id ? `<img class="${cls || 'style-logo'}" src="assets/styles/${id}.webp" alt="" decoding="async">` : '';
+    }
     function playerCard(o) {
         // o = { firstName, lastName, nickname, country, styleLabel, originLabel, skills, rating, color }
         const sk = o.skills || {};
@@ -264,7 +276,8 @@
                 <div class="pcard-style">${esc(o.styleLabel || 'Style ?')}</div>
                 ${flag(o.country, true)}
             </div>
-            <div class="pcard-art" aria-hidden="true">
+            <div class="pcard-art${styleIdOf(o.styleId || o.styleLabel) ? ' has-logo' : ''}" aria-hidden="true">
+                ${styleLogo(o.styleId || o.styleLabel, 'pcard-logo')}
                 <svg viewBox="0 0 120 120"><g fill="none" stroke="currentColor" stroke-width="2" opacity=".35">
                 <circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="40"/><circle cx="60" cy="60" r="26"/><circle cx="60" cy="60" r="9"/>
                 <path d="M60 6v108M6 60h108M22 22l76 76M98 22L22 98"/></g></svg>
@@ -286,7 +299,7 @@
         const og = cc.origins.find((o) => o.id === f.origin);
         const skills = createSkills();
         return playerCard({ firstName: f.firstName, lastName: f.lastName, nickname: f.nickname, country: f.country,
-            styleLabel: st ? st.label : '', originLabel: og ? og.label : '', skills, rating: f.style ? ratingOf(skills) : null });
+            styleId: f.style, styleLabel: st ? st.label : '', originLabel: og ? og.label : '', skills, rating: f.style ? ratingOf(skills) : null });
     }
     function miniBars(skills) {
         return `<span class="minibars">${SKILLS.map((s) => {
@@ -326,8 +339,9 @@
         } else if (create.step === 1) {
             body = `<p class="clead">Ton style définit tes compétences de départ. Tout le reste se gagne sur la cible.</p>
             <div class="cchoices" role="radiogroup" aria-label="Style de jeu">${cc.styles.map((s) => `
-                <button type="button" class="cchoice" role="radio" data-c="style" data-val="${esc(s.id)}" aria-checked="${f.style === s.id}">
+                <button type="button" class="cchoice cchoice--style" role="radio" data-c="style" data-val="${esc(s.id)}" aria-checked="${f.style === s.id}">
                     <span class="cchoice-check">${ICON.check}</span>
+                    ${styleLogo(s.id, 'cchoice-logo')}
                     <span class="cchoice-title">${esc(s.label)}</span>
                     <span class="cchoice-desc">${esc(s.desc || '')}</span>
                     ${miniBars(s.skills)}
@@ -1076,7 +1090,7 @@
             ${topBar('Fiche joueur', { kicker: sh.nickname ? '« ' + sh.nickname + ' »' : '' })}
             <div class="cplayer">
                 <aside class="cplayer-card">${playerCard({ firstName: parts[0], lastName: parts.slice(1).join(' '), nickname: sh.nickname, country: sh.country,
-                    styleLabel: styleLabelOf(sh.styleLabel), originLabel: originLabelOf(sh.originLabel), skills: sh.skObj, rating: sh.rating })}</aside>
+                    styleId: sh.styleLabel, styleLabel: styleLabelOf(sh.styleLabel), originLabel: originLabelOf(sh.originLabel), skills: sh.skObj, rating: sh.rating })}</aside>
                 <div class="cplayer-main">${tabs}<div class="cplayer-body">${body}</div></div>
             </div>
         </div>`);
