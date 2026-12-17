@@ -769,3 +769,9 @@ body.in-career:not(.in-match) #board-canvas { transform: translateX(28vw) scale(
     .cmsgs-from { grid-column: 1; }
     .cmsgs-t { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Drapeaux SVG (js/ui/flags.js) — remplacent les pastilles de couleur */
+.flag-svg { display: block; flex: none; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22), 0 1px 2px rgba(0, 0, 0, .45); }
+.cflag .flag-svg { width: 18px; height: 12px; }
+.cflag--big .flag-svg { width: 24px; height: 16px; }
+.ccountry .flag-svg { width: 27px; height: 18px; border-radius: 3px; }

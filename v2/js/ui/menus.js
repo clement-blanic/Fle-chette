@@ -168,6 +168,7 @@
                 <span class="opp-check">${ICON.check}</span>
                 <span class="opp-name">${esc(p.name)}</span>
                 <span class="opp-nick">« ${esc(p.nickname || 'Adversaire')} »</span>
+                ${DP.Flags && p.countryCode ? `<span class="opp-country">${DP.Flags.svg(p.countryCode)}<span>${esc(p.country || '')}</span></span>` : ''}
                 <span class="opp-meta">${starsHtml(stars(p, maxLevel))}<span class="opp-avg">Moy. <b>${esc(fmt1(Number(p.avg)))}</b></span></span>
             </button>`).join('');
         return `

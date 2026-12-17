@@ -155,9 +155,12 @@
         const list = content().countries;
         return list.find((c) => c.code === code) || { code: code || '–', name: code || '', color: '#5b6472' };
     }
+    function flagSvg(c) {
+        return DP.Flags ? DP.Flags.svg(c.code, c.color) : '<i></i>';
+    }
     function flag(code, big) {
         const c = countryOf(code);
-        return `<span class="cflag${big ? ' cflag--big' : ''}" style="--cc:${esc(c.color || '#5b6472')}" title="${esc(c.name)}"><i></i>${esc(c.code)}</span>`;
+        return `<span class="cflag${big ? ' cflag--big' : ''}" style="--cc:${esc(c.color || '#5b6472')}" title="${esc(c.name)}">${flagSvg(c)}${esc(c.code)}</span>`;
     }
     function pips(v, label) {
         const n = num(v, 0);
@@ -318,7 +321,7 @@
                 <div class="chips-row" role="group" aria-label="Suggestions de surnoms">${NICKNAMES.map((n) => `<button type="button" class="cchip" data-c="nick" data-val="${esc(n)}" aria-pressed="${f.nickname === n}">${esc(n)}</button>`).join('')}</div>
             </div>
             <div class="field"><div class="field-label" id="cf-country">Pays</div>
-                <div class="ccountries" role="group" aria-labelledby="cf-country">${cc.countries.map((c) => `<button type="button" class="ccountry" data-c="country" data-val="${esc(c.code)}" aria-pressed="${f.country === c.code}" style="--cc:${esc(c.color || '#5b6472')}"><i></i><span>${esc(c.name)}</span></button>`).join('')}</div>
+                <div class="ccountries" role="group" aria-labelledby="cf-country">${cc.countries.map((c) => `<button type="button" class="ccountry" data-c="country" data-val="${esc(c.code)}" aria-pressed="${f.country === c.code}" style="--cc:${esc(c.color || '#5b6472')}">${flagSvg(c)}<span>${esc(c.name)}</span></button>`).join('')}</div>
             </div>`;
         } else if (create.step === 1) {
             body = `<p class="clead">Ton style définit tes compétences de départ. Tout le reste se gagne sur la cible.</p>
