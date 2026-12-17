@@ -793,3 +793,8 @@ body.in-career:not(.in-match) #board-canvas { transform: translateX(28vw) scale(
     .cchoice-logo { width: 64px; height: 64px; }
 }
 @media (prefers-reduced-motion: reduce) { .pcard-logo { animation: none; } .cchoice-logo { transition: none; } }
+.chead-logo { width: 58px; height: 58px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .6)); }
+.cvs-logo { width: 96px; height: 96px; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .65)); }
+.cvs-opp > .cvs-logo { align-self: flex-end; }
+.crank-logo { width: 26px; height: 26px; }
+@media (max-width: 640px) { .chead-logo { width: 42px; height: 42px; } .cvs-logo { width: 64px; height: 64px; } .crank-logo { display: none; } }

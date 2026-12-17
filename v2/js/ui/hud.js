@@ -131,7 +131,7 @@
                 <span class="sb-swatch"></span>
                 <span class="sb-who">
                     <span class="sb-name"><span class="sb-turn">${ICON.dart}</span><span class="sb-name-txt"></span><span class="sb-tag" hidden>IA</span></span>
-                    <span class="sb-sub"></span>
+                    <span class="sb-subline"><span class="sb-id" aria-hidden="true" hidden></span><span class="sb-sub"></span></span>
                 </span>
                 <span class="sb-legs" ${players.length < 2 ? 'hidden' : ''}><small>M</small><b></b></span>
                 <span class="sb-score"><small class="sb-cap" hidden></small><b></b></span>
@@ -222,6 +222,14 @@
             const nameEl = row.querySelector('.sb-name-txt');
             nameEl.textContent = tvName(full);
             nameEl.title = full;
+            const idEl = row.querySelector('.sb-id');
+            const idKey = (p.country || '') + '|' + (p.style || '');
+            if (idEl && idEl.dataset.k !== idKey) {
+                idEl.dataset.k = idKey;
+                idEl.innerHTML = (p.country && DP.Flags ? DP.Flags.svg(p.country) : '')
+                    + (p.style && DP.StyleLogos ? DP.StyleLogos.img(p.style, 'sb-logo') : '');
+                idEl.hidden = !idEl.innerHTML;
+            }
             row.querySelector('.sb-tag').hidden = !p.isAI;
             const legs = row.querySelector('.sb-legs b');
             if (legs) legs.textContent = Number(p.legs) || 0;

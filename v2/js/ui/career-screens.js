@@ -252,18 +252,9 @@
         SKILLS.forEach((s) => { out[s.id] = num(base[s.id], 40) + (og && og.skillBonus ? num(og.skillBonus[s.id], 0) : 0); });
         return out;
     }
-    /* Logo du style de jeu (assets/styles/<id>.webp) ; accepte l'id ou le libellé. */
-    const STYLE_LOGOS = ['scorer', 'finisher', 'metronome', 'iceman'];
-    function styleIdOf(v) {
-        if (!v) return null;
-        if (STYLE_LOGOS.includes(v)) return v;
-        const st = content().styles.find((x) => x.label === v || x.id === v);
-        return st && STYLE_LOGOS.includes(st.id) ? st.id : null;
-    }
-    function styleLogo(v, cls) {
-        const id = styleIdOf(v);
-        return id ? `<img class="${cls || 'style-logo'}" src="assets/styles/${id}.webp" alt="" decoding="async">` : '';
-    }
+    /* Logo du style de jeu : module commun DP.StyleLogos (js/ui/flags.js). */
+    function styleIdOf(v) { return DP.StyleLogos ? DP.StyleLogos.id(v) || DP.StyleLogos.id(styleLabelOf(v)) : null; }
+    function styleLogo(v, cls) { return DP.StyleLogos ? DP.StyleLogos.img(styleIdOf(v), cls) : ''; }
     function playerCard(o) {
         // o = { firstName, lastName, nickname, country, styleLabel, originLabel, skills, rating, color }
         const sk = o.skills || {};
@@ -479,6 +470,7 @@
         <div class="cwrap cwrap--hub">
             <header class="chead">
                 <div class="chead-id">
+                    ${styleLogo(hd.style || mySheetStyle(), 'chead-logo')}
                     ${flag(hd.country, true)}
                     <div class="chead-name"><b>${esc(hd.name || 'Joueur')}</b>${hd.nickname ? `<span>« ${esc(hd.nickname)} »</span>` : ''}<small>${esc(hd.tierLabel || '')}</small></div>
                 </div>
@@ -663,6 +655,7 @@
             ${topBar(s.round || 'Avant-match', { back: 'event', backLabel: 'Retour au tournoi', kicker: [ev.name, ev.city].filter(Boolean).join(' · '), right: `<div class="cbar-r"><span class="ctag">${esc(fmt)}</span>${ev.tv ? `<span class="ctag ctag--tv">${ICON.tv}TV</span>` : ''}</div>` })}
             <div class="cvs">
                 <div class="cvs-side cvs-me">
+                    ${styleLogo(hd.style || mySheetStyle(), 'cvs-logo')}
                     ${flag(hd.country)}
                     <div class="cvs-name">${esc(hd.name || playerName())}</div>
                     <div class="cvs-rank">${num(hd.rank) != null ? '#' + hd.rank : ''}</div>
@@ -670,6 +663,7 @@
                 </div>
                 <div class="cvs-mid"><b>VS</b><span>${h2h}</span></div>
                 <div class="cvs-side cvs-opp">
+                    ${styleLogo(opp.style, 'cvs-logo')}
                     ${flag(opp.country)}${opp.isRival ? '<span class="ctag ctag--rival">Rival</span>' : ''}
                     <div class="cvs-name">${esc(opp.name || 'Adversaire')}</div>
                     ${opp.nickname ? `<div class="cvs-nick">« ${esc(opp.nickname)} »</div>` : ''}
@@ -964,6 +958,7 @@
             rank: r.rank != null ? r.rank : (r.position != null ? r.position : i + 1),
             name: r.name || ((r.firstName || '') + ' ' + (r.lastName || '')).trim() || '—',
             country: r.country || r.countryCode || '',
+            style: r.style || '',
             value: r.money != null ? r.money : (r.points != null ? r.points : r.value),
             isPlayer: !!(r.isPlayer || r.me || r.isMe || r.id === 'player'),
             isRival: !!r.isRival,
@@ -987,7 +982,7 @@
         r.rows.forEach((x) => {
             rows += `<li class="crank-row${x.isPlayer ? ' is-me' : ''}"${x.isPlayer ? ' data-me="1" aria-current="true"' : ''}>
                 <span class="crank-n">${esc(x.rank)}</span>
-                <span class="crank-name">${x.country ? flag(x.country) : ''}<b>${esc(x.name)}</b>${x.isRival ? '<span class="ctag ctag--rival">Rival</span>' : ''}</span>
+                <span class="crank-name">${styleLogo(x.style, 'crank-logo')}${x.country ? flag(x.country) : ''}<b>${esc(x.name)}</b>${x.isRival ? '<span class="ctag ctag--rival">Rival</span>' : ''}</span>
                 <span class="crank-d">${x.delta ? `<span class="cdelta ${x.delta > 0 ? 'is-up' : 'is-down'}">${x.delta > 0 ? ICON.up : ICON.down}${Math.abs(x.delta)}</span>` : ''}</span>
                 <span class="crank-v">${r.unit === 'points' ? esc(x.value != null ? x.value + ' pts' : '–') : money(x.value)}</span>
             </li>`;
@@ -1094,6 +1089,9 @@
                 <div class="cplayer-main">${tabs}<div class="cplayer-body">${body}</div></div>
             </div>
         </div>`);
+    }
+    function mySheetStyle() {
+        try { const sh = C() && C().getPlayerSheet ? C().getPlayerSheet() : null; return sh ? (sh.style || sh.styleLabel) : null; } catch (e) { return null; }
     }
     function styleLabelOf(v) { const s = content().styles.find((x) => x.id === v); return s ? s.label : v; }
     function originLabelOf(v) { const s = content().origins.find((x) => x.id === v); return s ? s.label : v; }

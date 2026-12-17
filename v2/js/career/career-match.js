@@ -556,8 +556,8 @@
             mode: 'x01', startScore: R.fmt.startScore, doubleOut: R.fmt.doubleOut, legsToWin: R.fmt.legsToWin,
             startingPlayer: R.nextStarter,
             players: [
-                { name: R.names[0], isAI: false },
-                { name: R.names[1], isAI: true, profile: R.P[1] }
+                { name: R.names[0], isAI: false, country: R.ids[0].country, style: R.ids[0].style },
+                { name: R.names[1], isAI: true, profile: R.P[1], country: R.ids[1].country, style: R.ids[1].style }
             ]
         };
         if (initial) cfg.initial = initial;
@@ -792,6 +792,10 @@
         R = {
             setup, mode: m, fmt,
             names: [playerName(save), opp.name || oppProfile.name || 'Adversaire'],
+            ids: [
+                { country: (save && save.player && save.player.country) || null, style: (save && save.player && save.player.style) || null },
+                { country: opp.country || null, style: opp.style || (setup.aiProfile && setup.aiProfile.style) || null }
+            ],
             opp: shortName(opp.name || oppProfile.name),
             P: [resolveAI(provenProfile(save)), oppProfile],
             form: [Math.exp(gauss() * formSd - formSd * formSd / 2), Math.exp(gauss() * formSd - formSd * formSd / 2)],

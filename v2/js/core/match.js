@@ -66,7 +66,9 @@
                 name: p.name || (p.isAI ? 'IA' : 'Joueur ' + (i + 1)),
                 isAI: !!p.isAI,
                 aiProfileId: p.aiProfileId || null,
-                profile: p.profile && typeof p.profile === 'object' ? p.profile : null
+                profile: p.profile && typeof p.profile === 'object' ? p.profile : null,
+                country: p.country || null,
+                style: p.style || null
             })),
             initial: src.initial && typeof src.initial === 'object' ? src.initial : null
         };
@@ -115,6 +117,8 @@
                     name: p.isAI && profile && !p.name ? profile.name : p.name,
                     isAI: p.isAI,
                     profile,
+                    country: p.country || (profile && (profile.countryCode || profile.country)) || null,
+                    style: p.style || (profile && profile.style) || null,
                     color,
                     legs: 0,
                     score: 0,
@@ -626,6 +630,8 @@
             name: p.name,
             isAI: p.isAI,
             aiProfileId: p.profile ? p.profile.id : null,
+            country: p.country || null,
+            style: p.style || null,
             color: p.color,
             score: p.score,
             legs: p.legs,

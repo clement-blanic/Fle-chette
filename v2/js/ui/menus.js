@@ -166,6 +166,7 @@
         const opps = profs.map((p) => `
             <button type="button" class="opp" data-action="pick-opp" data-id="${esc(p.id)}" style="--oc:${esc(p.color || '#5aa9ff')}">
                 <span class="opp-check">${ICON.check}</span>
+                ${DP.StyleLogos ? DP.StyleLogos.img(p.style, 'opp-logo') : ''}
                 <span class="opp-name">${esc(p.name)}</span>
                 <span class="opp-nick">« ${esc(p.nickname || 'Adversaire')} »</span>
                 ${DP.Flags && p.countryCode ? `<span class="opp-country">${DP.Flags.svg(p.countryCode)}<span>${esc(p.country || '')}</span></span>` : ''}
@@ -258,6 +259,11 @@
         else if (m === 'atc') mode = 'atc';
         else if (m === 'practice') mode = 'practice';
         const me = { name: playerName(), isAI: false };
+        // Si une carrière existe, le joueur garde son drapeau et son style en partie rapide.
+        try {
+            const sh = DP.Career && DP.Career.exists && DP.Career.exists() && DP.Career.getPlayerSheet ? DP.Career.getPlayerSheet() : null;
+            if (sh) { me.country = sh.country || null; me.style = sh.style || null; }
+        } catch (e) { /* pas de carrière : pas d'identité */ }
         let players;
         if (setup.kind === 'solo') players = [me];
         else if (setup.opponent === 'local') players = [me, { name: me.name === 'Joueur 2' ? 'Joueur 1' : 'Joueur 2', isAI: false }];

@@ -1168,7 +1168,7 @@
             round, legsToWin, startScore: 501, doubleOut: true,
             eventName: run.name,
             opponent: {
-                id: o.id, name: o.firstName + ' ' + o.lastName, nickname: o.nickname || '', country: o.country,
+                id: o.id, name: o.firstName + ' ' + o.lastName, nickname: o.nickname || '', country: o.country, style: o.style,
                 rank: oomRank(o.id), avg: r1(o.avg), checkoutPct: r1(o.checkoutPct), isRival, quote
             },
             h2h: h2h(oppId),
@@ -1934,7 +1934,7 @@
         const p = byId(id);
         if (!p) return null;
         return Object.assign({
-            rank, id, name: p.firstName + ' ' + p.lastName, nickname: p.nickname || '', country: p.country,
+            rank, id, name: p.firstName + ' ' + p.lastName, nickname: p.nickname || '', country: p.country, style: id === 'player' ? S.player.style : p.style,
             value, isPlayer: id === 'player', isRival: id === rivalId(), avg: r1(p.avg)
         }, extra || {});
     }
@@ -1964,7 +1964,7 @@
         else rows = all.slice(0, o.limit || 100);
         if (pIdx < 0 && o.around === 'player') {
             if (!o.limit && o.around === 'player') rows = all.slice(0, 10);
-            rows.push({ rank: null, id: 'player', name: fullPlayerName(), nickname: S.player.nickname, country: S.player.country, value: 0, isPlayer: true, isRival: false, label: 'Non classé', note: 'Non classé' });
+            rows.push({ rank: null, id: 'player', name: fullPlayerName(), nickname: S.player.nickname, country: S.player.country, style: S.player.style, value: 0, isPlayer: true, isRival: false, label: 'Non classé', note: 'Non classé' });
         }
         const cutoffLabel = list === 'school' ? 'Vainqueurs de journée + top ' + Data().status.schoolRankCards + ' : carte' : list === 'challenge' ? 'Top ' + cutoff + ' : carte Atlas' : 'Top ' + cutoff + ' : carte conservée';
         return { list, title, unit, cutoff, cutoffLabel, total: all.length, playerRank: pIdx >= 0 ? pIdx + 1 : null, rows };

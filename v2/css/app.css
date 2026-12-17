@@ -980,3 +980,14 @@ kbd {
 /* Pays des adversaires (drapeaux SVG de js/ui/flags.js) */
 .opp-country { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--text-2); }
 .opp-country .flag-svg { width: 18px; height: 12px; flex: none; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22); }
+
+/* Identité des joueurs : drapeau + logo de style (js/ui/flags.js) */
+.style-logo { display: block; flex: none; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6)); }
+.sb-subline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sb-id { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.sb-id[hidden] { display: none; }
+.sb-id .flag-svg { width: 16px; height: 11px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22); }
+.sb-logo { width: 20px; height: 20px; margin: -4px 0; }
+.opp-logo { position: absolute; right: 8px; bottom: 30px; width: 46px; height: 46px; opacity: .9; pointer-events: none; }
+.opp-name, .opp-nick, .opp-country { padding-right: 40px; }
+@media (max-width: 640px) { .sb-logo { width: 20px; height: 20px; } .opp-logo { width: 36px; height: 36px; } }

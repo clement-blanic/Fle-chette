@@ -74,6 +74,24 @@
     const ALIAS = { SC: 'SCO', SCT: 'SCO', WLS: 'WAL', UK: 'GB', 'GB-ENG': 'ENG', 'GB-SCT': 'SCO', 'GB-WLS': 'WAL', 'GB-NIR': 'NIR' };
     const resolve = (code) => (code && ALIAS[code]) || code;
 
+    /* Logos des styles de jeu (assets/styles/*.webp). Accepte l'id carrière, le libellé
+       ou le style IA (scoreur, finisseur, régulier…). */
+    const STYLE_ALIAS = {
+        scorer: 'scorer', marqueur: 'scorer', scoreur: 'scorer', showman: 'scorer', 'irrégulier': 'scorer',
+        finisher: 'finisher', finisseur: 'finisher',
+        metronome: 'metronome', 'métronome': 'metronome', 'régulier': 'metronome',
+        iceman: 'iceman', 'tête froide': 'iceman', nerveux: 'iceman', cold: 'iceman'
+    };
+    const STYLE_LABEL = { scorer: 'Marqueur', finisher: 'Finisseur', metronome: 'Métronome', iceman: 'Tête froide' };
+    DP.StyleLogos = {
+        id(style) { return (style && STYLE_ALIAS[String(style).toLowerCase()]) || null; },
+        label(style) { const id = this.id(style); return id ? STYLE_LABEL[id] : ''; },
+        img(style, cls) {
+            const id = this.id(style);
+            return id ? `<img class="style-logo ${cls || ''}" src="assets/styles/${id}.webp" alt="${STYLE_LABEL[id]}" title="Style : ${STYLE_LABEL[id]}" decoding="async">` : '';
+        }
+    };
+
     DP.Flags = {
         has(code) { return Object.prototype.hasOwnProperty.call(FLAGS, resolve(code)); },
         /* SVG du drapeau ; repli : pastille de la couleur donnée. */
