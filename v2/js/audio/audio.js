@@ -13,6 +13,13 @@
      crowdIn ─ duck ─┤──> compresseur ─> adoucisseur (high-shelf) ─> master ─> sortie
      reverb ───┘
      ambiance ─> crowdIn (la foule coupée = ambiance coupée)
+     voiceIn ─┬─ voiceDry ───────────────────────────────┐
+              ├─ pré-délai ─ réverbe « grande salle » ─ voiceWet ─┤──> compresseur
+              └─ écho de sono (slap) ────────────────────┘
+     voiceRaw (réécoute brute du studio) ──> compresseur
+
+   Voix de l'arbitre : les phrases enregistrées par le joueur (DP.VoicePack, js/audio/voice-pack.js)
+   passent par voiceIn ; sinon repli sur la synthèse vocale du navigateur.
 */
 (function (DP) {
     'use strict';
@@ -148,6 +155,30 @@
             });
         }
         normalizePeak([buf.getChannelData(0), buf.getChannelData(1)], 0.6);
+        return buf;
+    }
+
+    /* Grande salle (arène) pour la voix de l'arbitre : ~2,4 s, réflexions précoces éparses, queue sombre. */
+    function makeHallIR(sec) {
+        const sr = ctx.sampleRate, len = Math.floor(sr * sec);
+        const buf = ctx.createBuffer(2, len, sr);
+        const rt = sec * 0.9;
+        for (let c = 0; c < 2; c++) {
+            const d = buf.getChannelData(c);
+            let y = 0;
+            for (let i = 0; i < len; i++) {
+                const t = i / sr, p = i / len;
+                const a = 0.5 - 0.4 * p;
+                y += a * ((Math.random() * 2 - 1) - y);
+                const fadeIn = Math.min(1, t / 0.012);
+                d[i] = y * fadeIn * Math.exp(-6.9 * t / rt);
+            }
+            [0.017, 0.029, 0.043, 0.061, 0.083, 0.112].forEach((s, k) => {
+                const idx = Math.floor(sr * (s + (c ? 0.0031 : 0) * (k + 1)));
+                if (idx < len) d[idx] += (k % 2 ? -0.42 : 0.42) / (1 + k * 0.6);
+            });
+        }
+        normalizePeak([buf.getChannelData(0), buf.getChannelData(1)], 0.55);
         return buf;
     }
 
@@ -318,6 +349,43 @@
         N.reverb.connect(N.reverbOut);
 
         N.heart = gainNode(0, N.sfx);
+
+        // Voix de l'arbitre enregistrée : sec + pré-délai/réverbe de salle + écho de sono
+        N.voiceIn = gainNode(1);
+        N.voiceRaw = gainNode(0.9, N.comp);
+        N.voiceDry = gainNode(0.85, N.comp);
+        N.voiceIn.connect(N.voiceDry);
+        N.voicePre = ctx.createDelay(0.5);
+        N.voicePre.delayTime.value = 0.03;
+        N.voiceVerb = ctx.createConvolver();
+        N.voiceVerb.buffer = B.hall || B.ir;
+        N.voiceWet = gainNode(0.28, N.comp);
+        N.voiceIn.connect(N.voicePre);
+        N.voicePre.connect(N.voiceVerb);
+        N.voiceVerb.connect(N.voiceWet);
+        N.voiceSlapDelay = ctx.createDelay(0.5);
+        N.voiceSlapDelay.delayTime.value = 0.13;
+        N.voiceSlapLp = filter('lowpass', 2800, 0.5);
+        N.voiceSlap = gainNode(0.06, N.comp);
+        N.voiceIn.connect(N.voiceSlapDelay);
+        N.voiceSlapDelay.connect(N.voiceSlapLp);
+        N.voiceSlapLp.connect(N.voiceSlap);
+        N.voiceSlap.connect(N.voicePre);
+        applyVoiceFx();
+    }
+
+    /* Réglage « Salle » du studio voix, appliqué en direct. */
+    function applyVoiceFx() {
+        if (!ctx || !N.voiceIn) return;
+        let p = null;
+        try { p = DP.VoicePack && DP.VoicePack.liveParams ? DP.VoicePack.liveParams() : null; } catch (e) { p = null; }
+        p = p || { dry: 0.88, wet: 0.3, predelay: 0.033, slap: 0.08, slapTime: 0.14 };
+        const t = T();
+        N.voiceDry.gain.setTargetAtTime(p.dry * 0.9, t, 0.05);
+        N.voiceWet.gain.setTargetAtTime(p.wet, t, 0.05);
+        N.voicePre.delayTime.setTargetAtTime(p.predelay, t, 0.05);
+        N.voiceSlap.gain.setTargetAtTime(p.slap, t, 0.05);
+        N.voiceSlapDelay.delayTime.setTargetAtTime(p.slapTime, t, 0.05);
     }
 
     function buildAmbience() {
@@ -788,10 +856,15 @@
     const ROBOTIC = ['zarvox', 'trinoids', 'bells', 'boing', 'bubbles', 'cellos', 'deranged', 'good news',
         'bad news', 'hysterical', 'organ', 'whisper', 'albert', 'fred', 'junior', 'kathy', 'princess',
         'ralph', 'bahh', 'jester', 'superstar', 'wobble', 'grandma', 'grandpa', 'eddy', 'flo', 'reed',
-        'rocko', 'sandy', 'shelley'];
-    const PREFERRED = ['google français', 'microsoft denise', 'microsoft henri', 'natural', 'premium',
-        'enhanced', 'amélioré', 'thomas', 'audrey', 'amélie', 'amelie', 'aurélie', 'daniel', 'serena',
-        'google uk english male', 'arthur'];
+        'rocko', 'sandy', 'shelley', 'compact', 'espeak'];
+    /* Voix plus naturelles d'abord (neuronales / premium), puis voix masculines (arbitre). */
+    const PREFERRED = [
+        ['natural', 90], ['neural', 90], ['online', 70], ['premium', 80], ['enhanced', 70], ['amélioré', 70],
+        ['google français', 55], ['google', 30],
+        ['henri', 30], ['thomas', 30], ['paul', 25], ['jacques', 20], ['rémy', 20], ['remy', 20], ['claude', 15],
+        ['denise', 10], ['audrey', 8], ['aurélie', 8], ['amélie', 6], ['amelie', 6],
+        ['daniel', 10], ['arthur', 8], ['google uk english male', 12]
+    ];
 
     function pickVoice() {
         if (cachedVoice !== undefined) return cachedVoice;
@@ -808,7 +881,7 @@
             else return -1;
             if (lang === 'fr-fr' || lang === 'en-gb') s += 20;
             if (!v.localService) s += 5;
-            PREFERRED.forEach((kw, i) => { if (name.includes(kw)) s += 40 - i; });
+            PREFERRED.forEach((kw) => { if (name.includes(kw[0])) s += kw[1]; });
             return s;
         };
         let best = null, bestScore = -1;
@@ -829,72 +902,112 @@
         return (v.lang || '').toLowerCase().startsWith('fr') ? 'fr' : 'en';
     }
 
-    /* Textes de l'arbitre. Chaque appel renvoie une liste de lignes {text, rate, pitch, volume}. */
+    /* Textes de l'arbitre pour la synthèse vocale (repli quand la voix n'est pas enregistrée).
+       Phrases courtes, débit et hauteur proches du naturel : les écarts de pitch d'une ligne à
+       l'autre sont ce qui fait le plus « robot ». Chaque appel renvoie [{text, rate, pitch, volume}]. */
     const CALLS = {
         fr: {
-            gameOn: () => [{ text: 'Game on !', rate: 1.0, pitch: 1.05 }],
+            gameOn: () => [{ text: 'Game on !', rate: 1.0, pitch: 1.0 }],
             score: (n) => {
-                if (n === 180) return [
-                    { text: 'Cent…', rate: 0.82, pitch: 1.08, volume: 1 },
-                    { text: 'quatre-vingts !', rate: 0.62, pitch: 1.22, volume: 1 }
-                ];
-                if (n === 0) return [{ text: 'Pas de score.', rate: 0.95, pitch: 0.95 }];
+                if (n === 180) return [{ text: 'Cent… quatre-vingts !', rate: 0.86, pitch: 1.04, volume: 1 }];
+                if (n === 0) return [{ text: 'Pas de score.', rate: 1.0, pitch: 0.98 }];
                 const strong = n >= 100;
-                return [{ text: cap(frNumber(n)) + (strong ? ' !' : '.'), rate: strong ? 0.9 : 1.0,
-                    pitch: n >= 140 ? 1.14 : (strong ? 1.08 : 1.0), volume: strong ? 1 : 0.85 }];
+                return [{ text: cap(frNumber(n)) + (strong ? ' !' : '.'), rate: strong ? 0.95 : 1.0,
+                    pitch: n >= 140 ? 1.04 : 1.0, volume: strong ? 1 : 0.88 }];
             },
-            bust: () => [{ text: 'Bust !', rate: 0.95, pitch: 0.95 }],
-            require: (name, n) => [{ text: `${name}, il vous faut ${frNumber(n)}.`, rate: 1.02, pitch: 1.0, volume: 0.85 }],
+            bust: () => [{ text: 'Bust !', rate: 1.0, pitch: 0.98 }],
+            require: (name, n) => [{ text: (name ? name + ', il' : 'Il') + ` vous faut ${frNumber(n)}.`, rate: 1.03, pitch: 1.0, volume: 0.88 }],
             leg: (name, co) => {
-                const l = [{ text: 'Game shot, et la manche' + (name ? ', pour ' + name : '') + ' !', rate: 0.95, pitch: 1.1, volume: 1 }];
-                if (co >= 100) l.push({ text: `Finition à ${frNumber(co)} !`, rate: 0.95, pitch: 1.12, volume: 1 });
+                const l = [{ text: 'Game shot, et la manche !', rate: 0.97, pitch: 1.02, volume: 1 }];
+                if (co >= 100) l.push({ text: `Finition à ${frNumber(co)} !`, rate: 1.0, pitch: 1.02, volume: 1 });
                 return l;
             },
-            match: (name) => [
-                { text: 'Game shot…', rate: 0.85, pitch: 1.12, volume: 1 },
-                { text: 'et le match' + (name ? ', ' + name : '') + ' !', rate: 0.8, pitch: 1.2, volume: 1 }
-            ],
-            nine: () => [{ text: 'Le neuf fléchettes est toujours en vie !', rate: 1.0, pitch: 1.1, volume: 0.95 }]
+            match: (name) => {
+                const l = [{ text: 'Game shot… et le match !', rate: 0.92, pitch: 1.04, volume: 1 }];
+                if (name) l.push({ text: `Victoire pour ${name}.`, rate: 1.0, pitch: 1.0, volume: 0.95 });
+                return l;
+            },
+            nine: () => [{ text: 'Le neuf fléchettes est toujours en vie !', rate: 1.02, pitch: 1.02, volume: 0.95 }]
         },
         en: {
-            gameOn: () => [{ text: 'Game on!', rate: 1.0, pitch: 1.05 }],
+            gameOn: () => [{ text: 'Game on!', rate: 1.0, pitch: 1.0 }],
             score: (n) => {
-                if (n === 180) return [
-                    { text: 'One hundred…', rate: 0.8, pitch: 1.05, volume: 1 },
-                    { text: 'and eighty!', rate: 0.6, pitch: 1.2, volume: 1 }
-                ];
-                if (n === 0) return [{ text: 'No score.', rate: 0.95, pitch: 0.95 }];
+                if (n === 180) return [{ text: 'One hundred… and eighty!', rate: 0.86, pitch: 1.04, volume: 1 }];
+                if (n === 0) return [{ text: 'No score.', rate: 1.0, pitch: 0.98 }];
                 const strong = n >= 100;
-                return [{ text: cap(enNumber(n)) + (strong ? '!' : '.'), rate: strong ? 0.9 : 1.0,
-                    pitch: n >= 140 ? 1.14 : (strong ? 1.08 : 1.0), volume: strong ? 1 : 0.85 }];
+                return [{ text: cap(enNumber(n)) + (strong ? '!' : '.'), rate: strong ? 0.95 : 1.0,
+                    pitch: n >= 140 ? 1.04 : 1.0, volume: strong ? 1 : 0.88 }];
             },
-            bust: () => [{ text: 'Bust!', rate: 0.95, pitch: 0.95 }],
-            require: (name, n) => [{ text: `${name}, you require ${enNumber(n)}.`, rate: 1.0, pitch: 1.0, volume: 0.85 }],
+            bust: () => [{ text: 'Bust!', rate: 1.0, pitch: 0.98 }],
+            require: (name, n) => [{ text: (name ? name + ', you' : 'You') + ` require ${enNumber(n)}.`, rate: 1.0, pitch: 1.0, volume: 0.88 }],
             leg: (name, co) => {
-                const l = [{ text: 'Game shot, and the leg' + (name ? ', ' + name : '') + '!', rate: 0.95, pitch: 1.1, volume: 1 }];
-                if (co >= 100) l.push({ text: `A ${enNumber(co)} checkout!`, rate: 0.95, pitch: 1.12, volume: 1 });
+                const l = [{ text: 'Game shot, and the leg!', rate: 0.97, pitch: 1.02, volume: 1 }];
+                if (co >= 100) l.push({ text: `A ${enNumber(co)} checkout!`, rate: 1.0, pitch: 1.02, volume: 1 });
                 return l;
             },
-            match: (name) => [
-                { text: 'Game shot…', rate: 0.85, pitch: 1.12, volume: 1 },
-                { text: 'and the match' + (name ? ', ' + name : '') + '!', rate: 0.8, pitch: 1.2, volume: 1 }
-            ],
-            nine: () => [{ text: 'The nine-darter is still on!', rate: 1.0, pitch: 1.1, volume: 0.95 }]
+            match: (name) => {
+                const l = [{ text: 'Game shot… and the match!', rate: 0.92, pitch: 1.04, volume: 1 }];
+                if (name) l.push({ text: `${name} wins.`, rate: 1.0, pitch: 1.0, volume: 0.95 });
+                return l;
+            },
+            nine: () => [{ text: 'The nine-darter is still on!', rate: 1.02, pitch: 1.02, volume: 0.95 }]
         }
     };
 
-    const voice = { current: null, pending: null, timers: [], seq: 0, safety: null };
+    const voice = { current: null, pending: null, timers: [], seq: 0, safety: null, sources: [] };
+    const preview = { sources: [], timer: 0 };
 
-    function canSpeak() { return !!(synth && state.enabled && state.commentary); }
+    /* Écart (s) entre la fin d'un fragment et le début du suivant : négatif = chevauchement
+       (les fragments ont ~90 ms de queue en fondu). */
+    const JOIN_GAP = { start: 0, tight: -0.1, phrase: -0.01, pause: 0.22 };
+
+    const hasRecorder = () => !!(ctx && N.voiceIn && DP.VoicePack && typeof DP.VoicePack.plan === 'function');
+    const synthBusy = () => !!(synth && (synth.speaking || synth.pending));
+    const voiceBusy = () => synthBusy() || voice.sources.length > 0;
+
+    function canSpeak() { return !!(state.enabled && state.commentary && (synth || hasRecorder())); }
 
     function duckCrowd(on) {
         if (!ctx || !N.duck) return;
         N.duck.gain.setTargetAtTime(on ? 0.55 : 1, T(), on ? 0.08 : 0.4);
     }
 
+    function stopSources(list) {
+        list.forEach((s) => { try { s.onended = null; s.stop(); s.disconnect(); } catch (e) { /* ignore */ } });
+        list.length = 0;
+    }
+
+    /* Programme une suite de fragments [{buffer, join}] vers `dest`, raccords serrés. */
+    function scheduleClips(items, dest) {
+        const t0 = T() + 0.04;
+        let t = t0, end = t0;
+        const sources = [];
+        items.forEach((it, i) => {
+            if (!it || !it.buffer) return;
+            if (i > 0) t = Math.max(t0, end + (JOIN_GAP[it.join] !== undefined ? JOIN_GAP[it.join] : 0));
+            const s = ctx.createBufferSource();
+            s.buffer = it.buffer;
+            s.connect(dest);
+            s.start(t);
+            end = Math.max(end, t + it.buffer.duration);
+            sources.push(s);
+        });
+        return { sources, end };
+    }
+
+    /* Annonce enregistrée prête à jouer, ou null (→ synthèse vocale). */
+    function recordedPlan(key, args) {
+        if (!hasRecorder()) return null;
+        try {
+            const p = DP.VoicePack.plan(key, args);
+            return p && p.length && p.every((x) => x.buffer) ? p : null;
+        } catch (e) { return null; }
+    }
+
     function finishCurrent(id) {
         if (!voice.current || voice.current.id !== id) return;
         voice.current = null;
+        voice.sources.length = 0;
         if (voice.safety) { clearTimeout(voice.safety); voice.safety = null; }
         duckCrowd(false);
         const p = voice.pending;
@@ -908,26 +1021,49 @@
         voice.pending = null;
         voice.current = null;
         if (voice.safety) { clearTimeout(voice.safety); voice.safety = null; }
+        stopSources(voice.sources);
         if (synth) { try { synth.cancel(); } catch (e) { /* ignore */ } }
         duckCrowd(false);
     }
 
+    function playRecorded(plan, id) {
+        resumeIfNeeded();
+        const sch = scheduleClips(plan, N.voiceIn);
+        if (!sch.sources.length) { finishCurrent(id); return; }
+        voice.sources = sch.sources;
+        duckCrowd(true);
+        sch.sources[sch.sources.length - 1].onended = () => finishCurrent(id);
+        if (voice.safety) clearTimeout(voice.safety);
+        voice.safety = setTimeout(() => finishCurrent(id), Math.max(0, sch.end - T()) * 1000 + 700);
+    }
+
     function speakNow(key, args, prio) {
         if (!canSpeak()) return;
-        const busy = voice.current && (synth.speaking || synth.pending);
+        const busy = voice.current && voiceBusy();
         if (busy && prio < voice.current.prio) {
             // Plus faible priorité : on attend la fin de la phrase en cours (une seule en attente)
             if (!voice.pending || prio >= voice.pending.prio) voice.pending = { key, args, prio, at: nowMs() };
             return;
         }
-        const L = lang();
-        const lines = CALLS[L][key] ? CALLS[L][key].apply(null, args || []) : null;
-        if (!lines || !lines.length) return;
+        // Voix enregistrée par le joueur en priorité (les noms sont omis : pas de mélange de voix)
+        const rec = recordedPlan(key, args);
+        let lines = null;
+        if (!rec) {
+            if (!synth) return;
+            const L = lang();
+            lines = CALLS[L][key] ? CALLS[L][key].apply(null, args || []) : null;
+            if (!lines || !lines.length) return;
+        }
 
         const id = ++voice.seq;
-        const wasBusy = !!(voice.current || synth.speaking || synth.pending);
-        if (wasBusy) { try { synth.cancel(); } catch (e) { /* ignore */ } }
+        const wasBusy = !!(voice.current || voiceBusy());
+        if (wasBusy) {
+            stopSources(voice.sources);
+            if (synth) { try { synth.cancel(); } catch (e) { /* ignore */ } }
+        }
         voice.current = { id, prio };
+
+        if (rec) { playRecorded(rec, id); return; }
 
         const go = () => {
             if (!voice.current || voice.current.id !== id || !canSpeak()) return;
@@ -1030,6 +1166,7 @@
         if (p.key === 'sound') API.setEnabled(p.value !== false);
         else if (p.key === 'crowd') API.setCrowd(p.value !== false);
         else if (p.key === 'commentary') API.setCommentary(p.value !== false);
+        else if (p.key === 'voiceFx') applyVoiceFx();
     });
 
     bus.on('ui:screen', (p) => {
@@ -1220,6 +1357,7 @@
                 B.pink = makePink(3);
                 B.white = makeWhite(1);
                 B.ir = makeRoomIR(1.4);
+                B.hall = makeHallIR(2.6);
                 buildGraph();
                 buildAmbience();
                 // Déverrouillage iOS : un échantillon silencieux pendant le geste
@@ -1235,6 +1373,7 @@
                 console.warn('[audio] initialisation', e);
             }
             pickVoice();
+            if (DP.VoicePack && DP.VoicePack.load) DP.VoicePack.load();
             API.setEnabled(state.enabled);
             updateAmbience();
         },
@@ -1284,7 +1423,46 @@
             else impact({ ring: 'triple' }, 0);
         },
 
-        isReady() { return !!(ctx && ctx.state === 'running'); }
+        isReady() { return !!(ctx && ctx.state === 'running'); },
+
+        /* Studio voix : lit un ou plusieurs fragments ([AudioBuffer] ou [{buffer, join}]) avec
+           l'effet « voix d'arbitre » (réverbe de salle), ou en brut avec { raw:true }.
+           Passe par le bus son (respecte le réglage Son) et baisse la foule pendant la lecture.
+           Renvoie { duration, muted, stop() } ou null. */
+        playVoice(clips, opts) {
+            const o = opts || {};
+            API.init();
+            resumeIfNeeded();
+            if (!ctx || !N.voiceIn) return null;
+            API.stopVoice();
+            const list = (Array.isArray(clips) ? clips : [clips]).map((c, i) => (
+                c && c.buffer ? c : { buffer: c, join: i ? 'tight' : 'start' }
+            )).filter((c) => c.buffer);
+            if (!list.length) return null;
+            const sch = scheduleClips(list, o.raw ? N.voiceRaw : N.voiceIn);
+            preview.sources = sch.sources;
+            const duration = Math.max(0, sch.end - T());
+            duckCrowd(true);
+            preview.timer = setTimeout(() => { preview.sources = []; if (!voice.current) duckCrowd(false); }, duration * 1000 + 300);
+            return { duration, muted: !state.enabled, stop: API.stopVoice };
+        },
+
+        stopVoice() {
+            clearTimeout(preview.timer);
+            if (preview.sources.length) {
+                stopSources(preview.sources);
+                if (!voice.current) duckCrowd(false);
+            }
+        },
+
+        /* Annonce de l'arbitre à la demande (studio) : voix enregistrée si complète, sinon synthèse. */
+        announce(key, args) {
+            API.init();
+            resumeIfNeeded();
+            say(key, args || [], { prio: 5, supersede: true });
+        },
+
+        getContext() { return ctx; }
     };
 
     DP.Audio = API;

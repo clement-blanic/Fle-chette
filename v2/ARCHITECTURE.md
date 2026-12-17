@@ -39,8 +39,10 @@ js/core/match.js     (gameplay)    DP.Match
 js/render/board.js   (visuel)      DP.Board
 js/render/fx.js      (visuel)      DP.FX
 js/render/renderer.js(visuel)      DP.Render
+js/audio/voice-pack.js (son)       DP.VoicePack (voix d'arbitre enregistrée : catalogue, IndexedDB, effet)
 js/audio/audio.js    (son)         DP.Audio
 js/ui/hud.js         (UI)          DP.HUD
+js/ui/voice-studio.js (son)        DP.VoiceStudio (fenêtre « Studio voix »)
 js/ui/menus.js       (UI)          DP.UI
 js/main.js           (producteur)  démarrage
 ```
@@ -53,7 +55,7 @@ Pas d'autre fichier JS sans accord du producteur (garde ton code dans tes fichie
 | Gameplay | `js/core/constants.js`, `js/core/rules.js`, `js/core/aim.js`, `js/core/match.js` |
 | IA adversaires | `js/core/ai.js` |
 | Visuel | `js/render/board.js`, `js/render/fx.js`, `js/render/renderer.js` |
-| Son | `js/audio/audio.js` |
+| Son | `js/audio/audio.js`, `js/audio/voice-pack.js`, `js/ui/voice-studio.js`, `css/voice-studio.css` |
 | UI / UX | `index.html`, `css/app.css`, `js/ui/hud.js`, `js/ui/menus.js` |
 | Carrière | `docs/CARRIERE.md` (design uniquement en phase 1) |
 
@@ -153,7 +155,31 @@ Types de `moment` connus (on peut en ajouter, les récepteurs ignorent l'inconnu
 ### DP.Audio (son)
 - `init()` (au premier geste utilisateur), `setEnabled(bool)`, `setCrowd(bool)`, `setCommentary(bool)`.
 - Écoute le bus (`dart:landed`, `moment`, `aim:release`, `match:won`...) — aucun autre module ne
-  l'appelle directement.
+  l'appelle directement (hors studio voix et bouton « Tester » des options).
+- Commentateur : joue la voix enregistrée par le joueur (`DP.VoicePack.plan`) si toute l'annonce est
+  enregistrée (les noms de joueurs sont alors omis), sinon synthèse vocale du navigateur.
+- Studio : `playVoice(clips, { raw })` → `{ duration, muted, stop }` (avec l'effet de salle, ou brut),
+  `stopVoice()`, `announce(key, args)` (annonce de test), `getContext()`, `preview(name)`.
+
+### DP.VoicePack (son) — voix d'arbitre enregistrée
+- Catalogue : `groups` (`essentiel` 8, `nombres` 28, `finesse` 2 facultatifs, `entiers` 10 facultatifs),
+  `items`, `item(id)`, `count(groupId?) → { recorded, total }`, `has(id)`, `isReady(id)` (effet calculé).
+- Recomposition : `compose(key, args, has) → { steps:[{id, join}] | null, missing }` (pure),
+  `plan(key, args) → [{ id, join, buffer }] | null`, `describe(key, args)`. Clés : `gameOn`, `score [n]`,
+  `bust`, `require [name, n]`, `leg [name, checkout]`, `match [name]`, `nine`. Les nombres entiers
+  enregistrés (`f26`, `f140`…) passent avant la recomposition (`n100` + `n30` + `n7` pour 137).
+- Stockage : IndexedDB `dp2-voice` / `clips` (`{ id, sr, pcm:Int16Array, at }`, prise déjà débarrassée
+  de ses silences). `load()`, `save(id, float32, sr) → { ok, reason, duration }`, `remove(id)`, `clear()`,
+  `exportPack() → Blob` (JSON `darts-pro-voix`), `importPack(text) → nombre importé`.
+- Effet : `getFx()/setFx({ grave, salle, micro })` (0..100, réglage `voiceFx` de DP.Settings).
+  Traitement hors ligne (transposition plus grave sans changer le tempo, EQ, saturation, compression)
+  puis réverbe de grande salle + écho de sono en direct dans DP.Audio (`liveParams()`).
+- Événements émis : `voice:changed { id }`, `voice:processed`.
+
+### DP.VoiceStudio (son)
+`open()`, `close()`, `isOpen()` : fenêtre superposée (enregistrement micro via getUserMedia +
+MediaRecorder, vumètre, curseurs d'effet, test d'annonce, export/import). Ouverte depuis Options et le
+lien « Studio voix » du menu principal (data-action `voice-studio` dans menus.js).
 
 ### DP.HUD / DP.UI (UI)
 - `DP.UI.init()` : construit les écrans (menu, configuration de partie, match, pause, résultats,
@@ -164,7 +190,7 @@ Types de `moment` connus (on peut en ajouter, les récepteurs ignorent l'inconnu
 ### DP.Settings (producteur, dans bus.js)
 `DP.Settings.get(key)`, `DP.Settings.set(key, value)` → localStorage `dp2.settings`, émet
 `settings:changed { key, value }`. Clés : `sound`, `crowd`, `commentary`, `theme`, `aimAssist`
-(`'large'|'normal'|'pro'`), `playerName`.
+(`'large'|'normal'|'pro'`), `playerName`, `voiceFx` (`{ grave, salle, micro }`, studio voix).
 
 ## Tester
 - Toujours : `node --check <ton fichier>` pour la syntaxe. Pour la logique pure (règles, IA,

@@ -21,6 +21,7 @@
         users: svg('<circle cx="9" cy="8" r="3.5" fill="currentColor"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0z" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity=".6"/><path d="M15.5 13.6A5.5 5.5 0 0 1 21.5 20h-4" fill="currentColor" opacity=".6"/>'),
         check: svg('<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
         star: '<svg viewBox="0 0 24 24" aria-hidden="true" class="star"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>',
+        mic: svg('<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
         dart: svg('<path d="M3 21l7.5-7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M10 14l7-7 2 .5.5 2-7 7z" fill="currentColor"/><path d="M17 7l2-4 2 2-4 2z" fill="currentColor"/>')
     };
 
@@ -153,6 +154,7 @@
             </nav>
             <div class="menu-foot">
                 <button type="button" class="link" data-action="help">${ICON.help}<span>Règles et aide</span></button>
+                ${DP.VoiceStudio ? `<button type="button" class="link" data-action="voice-studio">${ICON.mic}<span>Studio voix</span></button>` : ''}
                 <button type="button" class="link" data-action="options"><span>Joueur :</span> <b class="menu-player">${esc(playerName())}</b></button>
             </div>
         </div>`;
@@ -302,6 +304,10 @@
                         ${toggle('sound', 'Effets sonores', 'Impacts, lancers, interface', 'fanfare')}
                         ${toggle('crowd', 'Foule', 'Ambiance de salle, réactions du public', 'crowd')}
                         ${toggle('commentary', 'Commentateur', 'L’annonceur au micro', 'voice')}
+                        ${DP.VoiceStudio ? `<div class="opt-row">
+                            <div class="opt-txt"><span class="opt-label">Studio voix</span><span class="opt-hint">Enregistrez vous-même la voix de l’arbitre</span></div>
+                            <button type="button" class="btn btn--sm" data-action="voice-studio">${ICON.mic}<span>Ouvrir</span></button>
+                        </div>` : ''}
                     </div>
                 </div>
                 <div class="field">
@@ -685,6 +691,9 @@
                 break;
             case 'options': returnTo = screen === 'pause' ? 'pause' : 'menu'; show('options'); break;
             case 'help': returnTo = screen === 'pause' ? 'pause' : 'menu'; show('help'); break;
+            case 'voice-studio':
+                try { if (DP.VoiceStudio) DP.VoiceStudio.open(); } catch (err) { console.warn('[UI] studio voix', err); toast('Le studio voix n’a pas pu s’ouvrir.'); }
+                break;
             case 'back': goBack(); break;
             case 'set-mode': setup.mode = b.dataset.val; updateSetup(); break;
             case 'set-legs': setup.legs = Number(b.dataset.val) || 3; updateSetup(); break;
